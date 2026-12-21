@@ -1,15 +1,20 @@
-# SM-T377W (`gteslte`) source checkout
+# SM-T377W (`gteslte`) device guide
 
-This is the public Android 13 / LineageOS 20 overlay for the Samsung Galaxy Tab E 8.0 LTE **SM-T377W**. It is not a ROM image and does not claim to boot, build, flash, or support another device variant.
+[Back to Android Revival](../../../README.md)
 
-The manifest at [`../../../manifests/lineage-20.0/gteslte.xml`](../../../manifests/lineage-20.0/gteslte.xml) pins three satay78 projects to exact SHA revisions tagged `lineage-20.0-round10b`, not to a moving branch:
+Scope: Samsung Galaxy Tab E 8.0 LTE **SM-T377W** only. This is a public Android 13 / LineageOS 20 source overlay, not a ROM image, public release, official support statement, or claim about another device variant.
 
-- `device/samsung/gteslte` (`f5ed985f3bedfaeea4fa8b58dd6370447621a0e3`)
-- `device/samsung/universal3475-common` (`0d9f1ddc8d3c61937a63e3ae4e182ce4e76977ce`)
-- `kernel/samsung/universal3475` (`077e293e43eb0bf11266b0e7c265fad37992cf6e`)
+## Public pinned source set
 
+The manifest at [`../../../manifests/lineage-20.0/gteslte.xml`](../../../manifests/lineage-20.0/gteslte.xml) pins three `satay78` projects to exact SHA revisions tagged `lineage-20.0-round10b`, not to a moving branch:
+
+- [`device/samsung/gteslte`](https://github.com/satay78/android_device_samsung_gteslte) (`f5ed985f3bedfaeea4fa8b58dd6370447621a0e3`)
+- [`device/samsung/universal3475-common`](https://github.com/satay78/android_device_samsung_universal3475-common) (`0d9f1ddc8d3c61937a63e3ae4e182ce4e76977ce`)
+- [`kernel/samsung/universal3475`](https://github.com/satay78/android_kernel_samsung_universal3475) (`077e293e43eb0bf11266b0e7c265fad37992cf6e`)
 
 It also pins six public `samsungexynos3475` hardware components: `hardware/samsung`, `hardware/samsung_slsi-linaro/exynos`, `exynos5`, `openmax`, `graphics`, and `config`. The upstream Android base remains the moving `LineageOS/android` `lineage-20.0` branch. No vendor projects or proprietary blobs are declared here.
+
+The public manifest is a pinned **10b subset**, not the full local build state. The component tag `lineage-20.0-round12d` exists in all three public `satay78` repositories listed above, but changing pins alone cannot reproduce the 12d local build.
 
 ## Prerequisites
 
@@ -66,15 +71,37 @@ Run this fail-fast block from the integration repository root. It captures the m
 
 The nine printed `HEAD` values are for manual comparison with `gteslte.xml`; empty `status --short` output means those projects have no local edits. This selective sync is intended for source inspection, not a complete build checkout. To request the full upstream tree instead, remove `"$@"` from the `repo sync` command; expect substantially higher network, time, and disk cost. Do not add `--force-sync`.
 
+## Local test results
+
+These are local test builds, not public releases or official support claims. The public manifest above is the pinned 10b subset; other rows require local changes and/or different source states.
+
+| Build | Observed result | Current limitation |
+| --- | --- | --- |
+| LineageOS 20 full 10b | Reached `sys.boot_completed=1`. | Camera provider and radio daemon (`rild`) crashed repeatedly. |
+| LineageOS 20 full 12d | Booted with SELinux enforcing; Wi-Fi validated; mic recording confirmed; two cameras enumerate; modem responded. | SIM calls, SMS, and data are unverified; no GPS fix indoors and outdoor fix is unverified; sluggish launcher swipes were reported. |
+| LineageOS 19.1 r13 / r15 | r13 booted but `rild` looped; r15 built only. | Static legacy camera SELinux checks failed; r15 was not boot-tested. |
+| LineageOS 17.1 r1 / r2 | r1 booted and Wi-Fi connected with permissive SELinux; r2 built only. | r2 was not boot-tested; enforcing behavior is unverified. |
+| LineageOS 21 a14r14 / a14r15 / a14r16 | a14r14 failed early at the BPF loader with no adb; a14r15 and a14r16 built. | a14r15 and a14r16 were not tested on the tablet. |
+| crDroid 6.28-g | Booted; Wi-Fi worked and an open-sky GPS fix was obtained. | Video encoder failed. |
+| crDroid 8 cr8a8 / cr8a10 | cr8a8 booted; Wi-Fi scan and cameras were detected; `rild` looped; cr8a10 built only. | cr8a10 was not boot-tested; cr8a8 radio behavior remains limited. |
+| crDroid 9 | Port preparation only. | No boot or hardware validation is recorded. |
+
 ## Inputs and caveats
 
 This manifest is source-only. A build needs proprietary Samsung input supplied separately, because no vendor projects or blobs are included. The recorded LineageOS 20 work also identified these additional areas outside the three `satay78` trees and six hardware projects:
 
 - hand-written changes in `frameworks/av`, `frameworks/libs/net`, and `vendor/lineage`;
-- the changes used in round 10b in `system/sepolicy` and `frameworks/base` (previously labelled round-10);
-
+- the changes used in round 10b in `system/sepolicy` and `frameworks/base`;
 - patch-set-derived changes from `samsungexynos3475/android_patches`, which are not reproduced by this manifest;
 - older hardware baselines (`exynos` from LineageOS 18.1, `exynos5` and `openmax` from 17.1, and the pinned `config` revision) that may need forward-porting review;
 - `packages/modules/adb`, `system/bpf`, and `system/netd` were intentionally not overridden.
 
-The separate full **round 10b** test is not this checkout. It used additional local upstream changes and reached `sys.boot_completed=1` on one tablet, while the camera provider and `rild` still crash-looped. Treat that as a bounded test record, not evidence that this source tree builds or boots. No flashing instructions or release claim are made here.
+## Practical next checks
+
+For a reader building a local checkout:
+
+- Match all nine project `HEAD` values to the manifest, not just the three `satay78` projects.
+- Record additional local source changes and proprietary vendor inputs separately from the public manifest.
+- For 12d, check GPS outdoors and test calls, SMS, and mobile data with a working SIM.
+- For LineageOS 19.1 and crDroid 8, verify radio-daemon stability and real camera capture, not camera enumeration alone.
+- For LineageOS 21, confirm boot completes and adb is available on the newer build.
