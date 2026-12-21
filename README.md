@@ -6,7 +6,8 @@ Android Revival is a public source project for overlays targeting older Android 
 
 - **Target:** SM-T377W only (`gteslte`). Other Galaxy Tab E variants and other devices are outside this checkout's stated scope.
 - **Base:** Android 13 / LineageOS 20, initialized from upstream `lineage-20.0`.
-- **Overlay:** three pinned public satay78 `wip-20.0-round10` snapshots plus six pinned `samsungexynos3475` hardware components.
+- **Overlay:** three satay78 projects are pinned to commits tagged `lineage-20.0-round10b` plus six pinned `samsungexynos3475` hardware components.
+
 - **Manifest:** [`manifests/lineage-20.0/gteslte.xml`](manifests/lineage-20.0/gteslte.xml).
 - **Device checkout guide:** [`devices/samsung/gteslte/README.md`](devices/samsung/gteslte/README.md).
 

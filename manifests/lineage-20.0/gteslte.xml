@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
     <!-- SM-T377W public source overlay for LineageOS 20. Vendor files are not included. -->
-    <project name="satay78/android_device_samsung_gteslte" revision="f5ed985f3bedfaeea4fa8b58dd6370447621a0e3" path="device/samsung/gteslte" upstream="refs/heads/wip-20.0-round10" />
-    <project name="satay78/android_device_samsung_universal3475-common" revision="0d9f1ddc8d3c61937a63e3ae4e182ce4e76977ce" path="device/samsung/universal3475-common" upstream="refs/heads/wip-20.0-round10" />
-    <project name="satay78/android_kernel_samsung_universal3475" revision="077e293e43eb0bf11266b0e7c265fad37992cf6e" path="kernel/samsung/universal3475" upstream="refs/heads/wip-20.0-round10" />
+    <project name="satay78/android_device_samsung_gteslte" revision="f5ed985f3bedfaeea4fa8b58dd6370447621a0e3" path="device/samsung/gteslte" upstream="refs/tags/lineage-20.0-round10b" />
+    <project name="satay78/android_device_samsung_universal3475-common" revision="0d9f1ddc8d3c61937a63e3ae4e182ce4e76977ce" path="device/samsung/universal3475-common" upstream="refs/tags/lineage-20.0-round10b" />
+    <project name="satay78/android_kernel_samsung_universal3475" revision="077e293e43eb0bf11266b0e7c265fad37992cf6e" path="kernel/samsung/universal3475" upstream="refs/tags/lineage-20.0-round10b" />
     <project name="samsungexynos3475/android_hardware_samsung" revision="ed6d3d01508d19f93d97f466a2a98bf3b0e3dbd5" path="hardware/samsung" upstream="refs/heads/lineage-20.0" />
     <project name="samsungexynos3475/android_hardware_samsung_slsi-linaro_exynos" revision="b76e53cc03c69b5c38c35fc4e21d0f65f3f17b20" path="hardware/samsung_slsi-linaro/exynos" upstream="refs/heads/lineage-18.1" />
     <project name="samsungexynos3475/android_hardware_samsung_slsi-linaro_exynos5" revision="dd2f9115c2fcb8767a9766da898f06b657872997" path="hardware/samsung_slsi-linaro/exynos5" upstream="refs/heads/lineage-17.1" />
