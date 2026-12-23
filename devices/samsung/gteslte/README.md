@@ -12,8 +12,7 @@ Fresh validation on 2026-12-22 produced artifact SHA-256 `347df9aad2251c1f7d082b
 
 ## Existing Android 13 / LineageOS 20 overlay
 
-This section describes only the existing public `round10b` overlay. It is a pinned source subset, not a full reproduction of the local Android 13 work; the LineageOS 17.1 recipe above is a separate source set.
-
+This section describes only the existing public `round10b` overlay. It is a pinned source subset, not a full reproduction of the newer local `12f` or `12g` Android 13 work; the LineageOS 17.1 recipe above is a separate source set.
 
 The manifest at [`../../../manifests/lineage-20.0/gteslte.xml`](../../../manifests/lineage-20.0/gteslte.xml) pins three `satay78` projects to exact SHA revisions tagged `lineage-20.0-round10b`, not to a moving branch:
 
@@ -84,16 +83,19 @@ The nine printed `HEAD` values are for manual comparison with `gteslte.xml`; emp
 
 These are local test builds, not public releases or official support claims. The public manifest above is the pinned 10b subset; other rows require local changes and/or different source states.
 
+**Dec 23, 2026 correction to the Dec 22 snapshot:** Android 13 `round12g` and Android 10 `r3t2` now have explicit device cycles, while `6.28-h` has an explicit boot and limited check record. Android 14 `a14r25` reached the setup wizard, while `a14r26b` failed to boot because of a camera JNI mismatch. Camera success was not established for a14r26b, and no `a14r26c` or Android 16 spike result is claimed.
+
 | Build | Observed result | Current limitation |
 | --- | --- | --- |
 | LineageOS 20 full 10b | Reached `sys.boot_completed=1`. | Camera provider and radio daemon (`rild`) crashed repeatedly. |
 | LineageOS 20 full 12d | Booted with SELinux enforcing; Wi-Fi validated; mic recording confirmed; two cameras enumerate; modem responded. | SIM calls, SMS, and data are unverified; no GPS fix indoors and outdoor fix is unverified; sluggish launcher swipes were reported. |
-| LineageOS 19.1 r13 / r15 | r13 booted but `rild` looped; r15 built only. | Static legacy camera SELinux checks failed; r15 was not boot-tested. |
-| LineageOS 17.1 r1 / r2 (historical snapshot) | r1 booted and Wi-Fi connected with permissive SELinux; r2 built only. | r2 was not boot-tested; enforcing behavior is unverified. This snapshot is separate from the fresh 2026-12-22 public recipe build above. |
-| LineageOS 21 a14r14 / a14r15 / a14r16 | a14r14 failed early at the BPF loader with no adb; a14r15 and a14r16 built. | a14r15 and a14r16 were not tested on the tablet. |
-| crDroid 6.28-g | Booted; Wi-Fi worked and an open-sky GPS fix was obtained. | Video encoder failed. |
-| crDroid 8 cr8a8 / cr8a10 | cr8a8 booted; Wi-Fi scan and cameras were detected; `rild` looped; cr8a10 built only. | cr8a10 was not boot-tested; cr8a8 radio behavior remains limited. |
-| crDroid 9 | Port preparation only. | No boot or hardware validation is recorded. |
+| LineageOS 20 12f / 12g | 12g booted Enforcing with validated Wi-Fi, video and microphone checks; the rear preview opened but no photo was saved. | The front camera was not reached; rear-photo, shade, GPS and Bluetooth-restart checks remain open, and cellular is unverified. The public manifest remains `round10b`; 12g is not represented by that overlay. |
+| LineageOS 19.1 r18 / r19 | r18 booted Enforcing with clean first-boot storage checks, rear-camera photo, video, microphone, Bluetooth and modem checks; r19 built only. | Wi-Fi was not tested. Front-camera app coverage, real-finger touch and a GPS fix remain open; the kernel reported 0 pinned eBPF programs. |
+| LineageOS 17.1 r1 / r2 / r3t2 | r1 booted and Wi-Fi connected with permissive SELinux; r2 built only; r3t2 booted Enforcing with validated Wi-Fi and modem state. | The public recipe build was not boot-tested. In r3t2, camera/video/mic were not reached, GPS had no fix and torch failed. Historical r1 had a separate A003 first-boot incident. |
+| LineageOS 21 a14r14 / a14r15 / a14r16 / a14r25 / a14r26b | a14r25 booted to the setup wizard and held stable system checks; a14r14 failed early at the BPF loader with no adb; a14r26b failed to boot because of a camera JNI mismatch. | a14r15 and a14r16 were build-only; this is not full hardware qualification. No camera success, a14r26c or Android 16 spike result is claimed. |
+| crDroid 6.28-g / 6.28-h | 6.28-h booted Permissive with validated Wi-Fi and modem state; 6.28-g booted with Wi-Fi and an open-sky GPS fix. | On 6.28-h, camera/video/mic were not reached and GPS had no fix. The 6.28-g video encoder failed; its GPS and Wi-Fi evidence does not transfer to 6.28-h. |
+| crDroid 8 cr8a13 / cr8a14 | cr8a13 booted Enforcing with rear-camera photo, video, microphone, Bluetooth and modem checks; cr8a14 built only. | cr8a14 was not installed. On cr8a13, Wi-Fi was not tested; front-camera app coverage, a GPS fix, the shim property and pinned eBPF programs remain open. |
+| crDroid 9 cr9a4b / cr9a5b | cr9a4b booted Enforcing with clean first-boot storage checks, HAL1 camera and validated Wi-Fi; cr9a5b built only. | cr9a4 failed in a system_server JNI crash loop and flashlight remains failed on the tested line. cr9a5b was not installed; no current release-candidate label is claimed. |
 
 ## Inputs and caveats
 
@@ -111,6 +113,9 @@ For a reader building a local checkout:
 
 - Match all nine project `HEAD` values to the manifest, not just the three `satay78` projects.
 - Record additional local source changes and proprietary vendor inputs separately from the public manifest.
-- For 12d, check GPS outdoors and test calls, SMS, and mobile data with a working SIM.
-- For LineageOS 19.1 and crDroid 8, verify radio-daemon stability and real camera capture, not camera enumeration alone.
-- For LineageOS 21, confirm boot completes and adb is available on the newer build.
+- For the local 12g line, save a rear-camera photo, reach the front camera, rerun the shade test with the wizard record cleared, check GPS outdoors, and exercise Bluetooth framework restart; test SIM calls, SMS and mobile data separately. Do not treat the public `round10b` overlay as 12g.
+- For LineageOS 19.1 and crDroid 8, validate Wi-Fi, front-camera app capture, GPS and radio-daemon stability on the exact round being tested.
+- For LineageOS 17.1, keep the public recipe build-only boundary separate from the r3t2 device cycle, and clear the Snap prompt before camera, video and mic checks.
+- For crDroid 6.28-h, clear the camera prompt, run camera/video/mic checks, repeat the A003 boot series and test GPS outdoors; keep 6.28-g evidence separate.
+- For LineageOS 21, confirm boot completion and adb access on the exact build before any hardware claim.
+- For crDroid 9, install and test a named build before making any current hardware or release-candidate claim.
