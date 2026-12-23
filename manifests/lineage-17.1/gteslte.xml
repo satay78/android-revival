@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+    <!-- SM-T377W public source overlay for LineageOS 17.1; metadata only, no blobs. Mms and ManagedProvisioning remain platform projects. -->
+    <project remote="github" name="satay78/android_device_samsung_gteslte" revision="c4ec85a3cf530254ab6860ae09c55c9c41031049" path="device/samsung/gteslte" upstream="refs/tags/lineage-17.1-gteslte-r1-clean" />
+    <project remote="github" name="satay78/android_device_samsung_universal3475-common" revision="0a911abc707e278b936356dd22ee57fea2fd0ec6" path="device/samsung/universal3475-common" upstream="refs/tags/lineage-17.1-gteslte-r1-clean" />
+    <project remote="github" name="satay78/android_kernel_samsung_exynos3475" revision="db193be0c00c27a37d96e2f7063214ba8b5ee9cd" path="kernel/samsung/exynos3475" upstream="refs/tags/lineage-17.1-gteslte-r1-clean">
+        <linkfile src="." dest="kernel/samsung/universal3475" />
+    </project>
+    <project remote="github" name="Exynos3475/android_vendor_samsung" revision="12a1fb3e1fb16099f1382b64227de2114daefa36" path="vendor/samsung" upstream="refs/heads/lineage-17.1" />
+    <project remote="github" name="satay78/proprietary_vendor_samsung_gteslte" revision="81420d2b68d123895b5afc89c6f32dd43eb9d3e9" path="vendor/samsung/gteslte" upstream="refs/heads/lineage-17.1" />
+    <project remote="github" name="Exynos3475/android_prebuilts_gcc_linux-x86_arm_arm-eabi-4.8" revision="26e93f6af47f7bd3a9beb5c102a5f45e19bfa38a" path="prebuilts/gcc/linux-x86/arm/arm-eabi-4.8" upstream="refs/heads/android-7.1.2_r36" />
+    <project remote="github" name="Exynos3475/android_hardware_samsung_slsi_exynos3475" revision="bae71359525e180951307e70d783f9fab67ae7eb" path="hardware/samsung_slsi/exynos3475" upstream="refs/heads/lineage-17.1" />
+    <project remote="github" name="Exynos3475/android_hardware_samsung_slsi_exynos" revision="8f1c28e36f05f8c4516b13a06bd9525d072074a8" path="hardware/samsung_slsi/exynos" upstream="refs/heads/lineage-17.1" />
+    <project remote="github" name="LineageOS/android_hardware_samsung_slsi_exynos5" revision="491b09afe341b9ed33d2489608c8d3c570c179ce" path="hardware/samsung_slsi/exynos5" upstream="refs/heads/lineage-17.1" />
+    <project remote="github" name="LineageOS/android_hardware_samsung_slsi_openmax" revision="3af95e327f2e16cfbfc60ce5822efd66dc6b71de" path="hardware/samsung_slsi/openmax" upstream="refs/heads/lineage-17.1" />
+    <project remote="github" name="LineageOS/android_hardware_samsung" revision="a935d59760761f3798917f1fe8f0273fb6740684" path="hardware/samsung" upstream="refs/heads/lineage-17.1" />
+</manifest>

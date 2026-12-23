@@ -2,9 +2,18 @@
 
 [Back to Android Revival](../../../README.md)
 
-Scope: Samsung Galaxy Tab E 8.0 LTE **SM-T377W** only. This is a public Android 13 / LineageOS 20 source overlay, not a ROM image, public release, official support statement, or claim about another device variant.
+Scope: Samsung Galaxy Tab E 8.0 LTE **SM-T377W** only. This page covers two separate source sets: the existing Android 13 / LineageOS 20 overlay below and the Android 10 / LineageOS 17.1 recipe. Neither is a ROM image, public release, official support statement, or claim about another device variant.
 
-## Public pinned source set
+## LineageOS 17.1 clean-tree recipe
+
+Use the [LineageOS 17.1 recipe](lineage-17.1.md) with [`../../../manifests/lineage-17.1/gteslte.xml`](../../../manifests/lineage-17.1/gteslte.xml) and platform lock [`../../../manifests/lineage-17.1/r1-pinned.xml`](../../../manifests/lineage-17.1/r1-pinned.xml). This is a separate Android 10 / LineageOS 17.1 source set, not a continuation or full reproduction of the Android 13 / LineageOS 20 overlay below. The recipe is self-contained: its inline checks verify the annotated component tags and every merged project checkout against those two manifests, without relying on a private or local-only checkout.
+
+Fresh validation on 2026-12-22 produced artifact SHA-256 `347df9aad2251c1f7d082ba30c8478e845b1eb866f9a98b48475cfe0da12c0cd`. It built successfully, but was not boot-tested or flashed. Comparison found explained differences against the historical references; the artifact is not bit-identical to the earlier r1 output. The historical r1 boot evidence below belongs to that earlier test snapshot, not this recipe output. The recipe does not grant a license for Samsung proprietary input; obtain and use any required input separately under its own terms. No private or local-only prerequisite is assumed, and no proprietary input is included here.
+
+## Existing Android 13 / LineageOS 20 overlay
+
+This section describes only the existing public `round10b` overlay. It is a pinned source subset, not a full reproduction of the local Android 13 work; the LineageOS 17.1 recipe above is a separate source set.
+
 
 The manifest at [`../../../manifests/lineage-20.0/gteslte.xml`](../../../manifests/lineage-20.0/gteslte.xml) pins three `satay78` projects to exact SHA revisions tagged `lineage-20.0-round10b`, not to a moving branch:
 
@@ -80,7 +89,7 @@ These are local test builds, not public releases or official support claims. The
 | LineageOS 20 full 10b | Reached `sys.boot_completed=1`. | Camera provider and radio daemon (`rild`) crashed repeatedly. |
 | LineageOS 20 full 12d | Booted with SELinux enforcing; Wi-Fi validated; mic recording confirmed; two cameras enumerate; modem responded. | SIM calls, SMS, and data are unverified; no GPS fix indoors and outdoor fix is unverified; sluggish launcher swipes were reported. |
 | LineageOS 19.1 r13 / r15 | r13 booted but `rild` looped; r15 built only. | Static legacy camera SELinux checks failed; r15 was not boot-tested. |
-| LineageOS 17.1 r1 / r2 | r1 booted and Wi-Fi connected with permissive SELinux; r2 built only. | r2 was not boot-tested; enforcing behavior is unverified. |
+| LineageOS 17.1 r1 / r2 (historical snapshot) | r1 booted and Wi-Fi connected with permissive SELinux; r2 built only. | r2 was not boot-tested; enforcing behavior is unverified. This snapshot is separate from the fresh 2026-12-22 public recipe build above. |
 | LineageOS 21 a14r14 / a14r15 / a14r16 | a14r14 failed early at the BPF loader with no adb; a14r15 and a14r16 built. | a14r15 and a14r16 were not tested on the tablet. |
 | crDroid 6.28-g | Booted; Wi-Fi worked and an open-sky GPS fix was obtained. | Video encoder failed. |
 | crDroid 8 cr8a8 / cr8a10 | cr8a8 booted; Wi-Fi scan and cameras were detected; `rild` looped; cr8a10 built only. | cr8a10 was not boot-tested; cr8a8 radio behavior remains limited. |
