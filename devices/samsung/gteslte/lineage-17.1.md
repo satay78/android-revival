@@ -438,6 +438,19 @@ Retain these practical no-key conditions around a local build: before syncing/bu
 - **The build stops on a missing Samsung blob or license-restricted input:** check that the named private input step completed, including its final status check, in this workspace. Then check the pinned public device, common, kernel, vendor, toolchain, and Exynos hardware projects and your permissions to obtain any separately licensed Samsung material. If the pinned public projects or required permissions are unavailable, stop; never substitute files other than the named private input, a private repository, credentials, or any patch other than `0001-gteslte-t377w-vendor-makefiles.patch`.
 - **The linkfile check fails:** the overlay was not materialized or the project layout is not the manifest layout. Stop before building.
 
-Evidence status for this revision (rev3): **not built**. No build has run with the reverted vendor pin, the vendor patch and the named private input; every build, boot and comparison statement in this guide belongs to an earlier revision.
+Rev3 evidence record, recorded by this project's own build run on 2026-12-24 (07:53 to 08:35 UTC); the build logs and the package are not published.
+
+```text
+Device / codename: SM-T377W (gteslte)
+Android / ROM / round: Android 10 / LineageOS 17.1 / recipe rev3
+Source access: restricted or unavailable: 6 named SM-T377W stock files
+Manifest and revisions: manifests/lineage-17.1/gteslte.xml (SHA-256 c712f9fe0181a69b78e1cf5d2b518bd90cd4c0c5cd887d8ff3e72bc333757cf8); vendor HEAD 85b273169fc6c1a7eb784af0be31bbd12a0025e8 (tag lineage-17.1-rev3); patch order: 0001-gteslte-t377w-vendor-makefiles.patch only, applied to vendor/samsung/gteslte with git apply --index
+Build result: built
+Artifact: lineage-17.1-20261224-UNOFFICIAL-gteslte.zip, size 478336203 bytes, SHA-256 ce43c11cb2c4dcf01eb7bb0ee4aa9b0b17c0681f5966791c158c4b3219dce453
+Output match: explained differences; 0 unexplained against the r1 package and against the recorded per-file lists of the previous revision's 2026-12-22 build; installed file set unchanged
+Runtime: not tested; the package was not flashed
+Open checks: no byte compare against the 2026-12-22 package (SHA-256 347df9aad2251c1f7d082ba30c8478e845b1eb866f9a98b48475cfe0da12c0cd), which was not available to the build run; flash, boot and hardware checks not run
+Recovery: not tested
+```
 
 The earlier `r1` artifact booted on one SM-T377W with SELinux **Permissive**. That bounded evidence belongs to the original, incremental build and is not a test of this clean source set; no radio or camera result is claimed here. The 2026-12-22 clean public-input build (vendor pin `81420d2b68d123895b5afc89c6f32dd43eb9d3e9`) was built only and was not flashed or booted. This recipe makes no claim of a fresh public-only hardware test, bit identity with `r1`, or support for another device variant.
