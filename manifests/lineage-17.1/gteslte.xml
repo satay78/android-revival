@@ -7,7 +7,7 @@
         <linkfile src="." dest="kernel/samsung/universal3475" />
     </project>
     <project remote="github" name="Exynos3475/android_vendor_samsung" revision="12a1fb3e1fb16099f1382b64227de2114daefa36" path="vendor/samsung" upstream="refs/heads/lineage-17.1" />
-    <project remote="github" name="satay78/proprietary_vendor_samsung_gteslte" revision="81420d2b68d123895b5afc89c6f32dd43eb9d3e9" path="vendor/samsung/gteslte" upstream="refs/heads/lineage-17.1" />
+    <project remote="github" name="satay78/proprietary_vendor_samsung_gteslte" revision="85b273169fc6c1a7eb784af0be31bbd12a0025e8" path="vendor/samsung/gteslte" upstream="refs/heads/lineage-17.1" />
     <project remote="github" name="Exynos3475/android_prebuilts_gcc_linux-x86_arm_arm-eabi-4.8" revision="26e93f6af47f7bd3a9beb5c102a5f45e19bfa38a" path="prebuilts/gcc/linux-x86/arm/arm-eabi-4.8" upstream="refs/heads/android-7.1.2_r36" />
     <project remote="github" name="Exynos3475/android_hardware_samsung_slsi_exynos3475" revision="bae71359525e180951307e70d783f9fab67ae7eb" path="hardware/samsung_slsi/exynos3475" upstream="refs/heads/lineage-17.1" />
     <project remote="github" name="Exynos3475/android_hardware_samsung_slsi_exynos" revision="8f1c28e36f05f8c4516b13a06bd9525d072074a8" path="hardware/samsung_slsi/exynos" upstream="refs/heads/lineage-17.1" />

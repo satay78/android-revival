@@ -1,6 +1,6 @@
 # LineageOS 17.1 clean build: SM-T377W (`gteslte`)
 
-This is a build-only recipe for the Samsung Galaxy Tab E 8.0 LTE SM-T377W. From the integration clone root, provide the two public manifest files named below, then run the five Bash blocks in order: materialize a fresh workspace, sync and check the annotated tag, verify every project, build, and inspect the artifacts. It does not flash a device or claim support for another variant.
+This is a build-only recipe for the Samsung Galaxy Tab E 8.0 LTE SM-T377W. From the integration clone root, provide the two public manifest files named below, then run the six Bash blocks in order: materialize a fresh workspace, sync and check the annotated tag, verify every project, supply the named private input and apply the vendor patch, build, and inspect the artifacts. It does not flash a device or claim support for another variant.
 
 The platform lock is the public LineageOS `lineage-17.1` manifest at `c7b3d4b65b79e2e0d6a891547ad138e1fcdafb56`. The overlay pins the device, common, kernel, vendor, toolchain, and Exynos hardware projects. The annotated `lineage-17.1-gteslte-r1-clean` tag is checked against public GitHub remotes by the sync block; it is not, by itself, a hardware or build-support claim. The public vendor projects fetched by the overlay XML are [`Exynos3475/android_vendor_samsung`](https://github.com/Exynos3475/android_vendor_samsung) and [`satay78/proprietary_vendor_samsung_gteslte`](https://github.com/satay78/proprietary_vendor_samsung_gteslte). Any proprietary Samsung material remains separately licensed and authorized; the 2026-12-22 validation used no extra local input beyond the public manifest inputs. Do not fetch an old local checkout or a private repository.
 The lock also carries the tested platform pins for ManagedProvisioning (`0d05d437d0fa53ad7badaf068f9260be5f671b54`) and Mms (`ae83f3c2233efd63724b0339c8e2fb14a45042a5`); do not reintroduce the historical incompatible Mms pin.
@@ -9,12 +9,12 @@ The lock also carries the tested platform pins for ManagedProvisioning (`0d05d43
 
 - Use a Linux x86_64 host with Bash, Git, Python 3, the Android `repo` launcher, Git LFS, and the normal LineageOS/Android build prerequisites. The recorded operator host was Ubuntu 22.04.5 with `repo` 2.75, Git 2.34.1, and Git LFS 3.0.2; confirm `git lfs version` succeeds. No additional package requirements are asserted here.
 - Leave substantial free disk space. The recorded clean sync occupied about 68 GiB; the build reservation was about 80 GiB, not a measurement of final output size. Keep roughly 250 GiB free so a failed build does not consume the floor. The recorded host had at least 25 GiB available memory and built with 16 jobs.
-- Before syncing, confirm that you are separately licensed and authorized to obtain and use the Samsung proprietary input required by this device. The repository records the source set but does not grant that license or carry private credentials. Do not add ADB keys, private repositories, private paths, or any extra patch to this checkout.
+- Before syncing, confirm that you are separately licensed and authorized to obtain and use the Samsung proprietary input required by this device. The repository records the source set but does not grant that license or carry private credentials. This revision also needs a named private input, the 6 SM-T377W stock files listed in [Supply the named private input and apply the vendor patch](#supply-the-named-private-input-and-apply-the-vendor-patch); you extract them yourself from SM-T377W stock firmware T377WVLS3BTJ1, and this repository does not carry them. Do not add ADB keys, private repositories, or private paths to this checkout. Add no patch other than `0001-gteslte-t377w-vendor-makefiles.patch` (SHA-256 `d42d2c3f589697d174af5733876f3f1ac4d600b6f7a11a63587ac4a78d636a93`), which that step applies.
 - This guide deliberately does not include install or flash steps.
 
 ## Materialize a fresh source workspace
 
-Run the five blocks below as one non-interactive Bash sequence from the same clone-root shell, in order. Public HTTPS fetches must not prompt for credentials, and any failed public-only sync or tag check stops the sequence; there is no private, local-clone, or project-list fallback. For manifest-only transfer input, set `MANIFEST_DIR=/absolute/path` (default: `$INTEGRATION_ROOT/manifests/lineage-17.1`); it must contain regular, non-symlink `r1-pinned.xml` and `gteslte.xml`. `WORKSPACE=/absolute/path` overrides the fresh workspace (default: `$HOME/android-revival-gteslte-17.1-r1`), and `BUILD_JOBS=N` overrides the positive build parallelism (default: `16`). The guard refuses an existing directory or symlink, so choose a new workspace name rather than reusing an old Android tree.
+Run the six blocks below as one non-interactive Bash sequence from the same clone-root shell, in order. Public HTTPS fetches must not prompt for credentials, and any failed public-only sync or tag check stops the sequence; there is no private, local-clone, or project-list fallback. For manifest-only transfer input, set `MANIFEST_DIR=/absolute/path` (default: `$INTEGRATION_ROOT/manifests/lineage-17.1`); it must contain regular, non-symlink `r1-pinned.xml` and `gteslte.xml`. `WORKSPACE=/absolute/path` overrides the fresh workspace (default: `$HOME/android-revival-gteslte-17.1-r1`), and `BUILD_JOBS=N` overrides the positive build parallelism (default: `16`). The guard refuses an existing directory or symlink, so choose a new workspace name rather than reusing an old Android tree. The private-input block also reads `VENDOR_PATCH=/absolute/path` (default: `$INTEGRATION_ROOT/patches/lineage-17.1/gteslte/vendor/samsung/gteslte/0001-gteslte-t377w-vendor-makefiles.patch`) and requires `PRIVATE_INPUT_DIR=/absolute/path` (no default, outside `WORKSPACE`); set both before the sequence starts. See [Supply the named private input and apply the vendor patch](#supply-the-named-private-input-and-apply-the-vendor-patch).
 
 ```bash
 set -e -o pipefail
@@ -60,7 +60,7 @@ assert_no_adb_preauth_inputs() {
 assert_no_adb_preauth_inputs
 
 PLATFORM_SHA256='06faa6da35be270eba181354cc7bb70fa75b968c401d2f6bd19100befbca8ffb'
-OVERLAY_SHA256='7dc80304bd9a5a5b4e48cdd7872cd0ab1a60536bb114226e38b5fc2bd9220e35'
+OVERLAY_SHA256='c712f9fe0181a69b78e1cf5d2b518bd90cd4c0c5cd887d8ff3e72bc333757cf8'
 test "$(sha256sum "$PLATFORM_INPUT" | awk '{print $1}')" = "$PLATFORM_SHA256"
 test "$(sha256sum "$OVERLAY_INPUT" | awk '{print $1}')" = "$OVERLAY_SHA256"
 
@@ -193,9 +193,159 @@ PY
 test -L "$WORKSPACE/kernel/samsung/universal3475"
 test "$(readlink "$WORKSPACE/kernel/samsung/universal3475")" = exynos3475
 test -d "$WORKSPACE/kernel/samsung/exynos3475"
+
+# The vendor pin is the reverted public tip; its tree must equal the upstream tree.
+test "$(git -C "$WORKSPACE/vendor/samsung/gteslte" rev-parse HEAD)" = \
+  '85b273169fc6c1a7eb784af0be31bbd12a0025e8'
+test "$(git -C "$WORKSPACE/vendor/samsung/gteslte" rev-parse 'HEAD^{tree}')" = \
+  'ca423de52b0c5a3a15ebcc206e4fbab6a8e27c06'
 ```
 
-The final three checks prove the overlay's kernel `linkfile` materialized as `kernel/samsung/universal3475 -> exynos3475`; they do not authorize replacing it with a hand-made symlink. The verifier rejects missing fields and duplicate paths instead of silently discarding or overwriting records.
+The three linkfile checks prove the overlay's kernel `linkfile` materialized as `kernel/samsung/universal3475 -> exynos3475`; they do not authorize replacing it with a hand-made symlink. The verifier rejects missing fields and duplicate paths instead of silently discarding or overwriting records.
+
+The two vendor checks prove that `vendor/samsung/gteslte` is at the reverted public tip `85b273169fc6c1a7eb784af0be31bbd12a0025e8` of `satay78/proprietary_vendor_samsung_gteslte` `lineage-17.1` and that its tree is `ca423de52b0c5a3a15ebcc206e4fbab6a8e27c06`, the tree of the upstream `Lost-Entrepreneur439/proprietary_vendor_samsung_gteslte` `lineage-17.1` tip `f1c4e0981ccc5f2bb77fa9886cc4d6edad381e86`. The reverted public tree keeps the maintainer's upstream Samsung files unchanged. This recipe changes files in it only in the next step, inside your own workspace.
+
+## Supply the named private input and apply the vendor patch
+
+Run this block in the same shell after the verification block. It needs two inputs:
+
+- `VENDOR_PATCH=/absolute/path` (default: `$INTEGRATION_ROOT/patches/lineage-17.1/gteslte/vendor/samsung/gteslte/0001-gteslte-t377w-vendor-makefiles.patch`), a regular, non-symlink file with SHA-256 `d42d2c3f589697d174af5733876f3f1ac4d600b6f7a11a63587ac4a78d636a93`. It changes only `Android.mk` (defines the prebuilt `libbt-vendor-stock`, installed as `libbt-vendor.so`, unstripped, overriding `libbt-vendor`) and `gteslte-vendor.mk` (corrects the Soong namespace `vendor/samsung/gtestle` to `vendor/samsung/gteslte` and adds `PRODUCT_COPY_FILES` for the five `_t377w` Wi-Fi files). It is applied with `git apply --index`, and the resulting index tree must be `f00c769a5d3d6068ceaadfe030a7b5eafdeac371`.
+- `PRIVATE_INPUT_DIR=/absolute/path` (required, no default, outside `WORKSPACE`): your own copy of the 6 files below, at their stock paths relative to the root of the `system` partition in the T377WVLS3BTJ1 `system.img` (on the device, `/system/` plus that path). For example, `$PRIVATE_INPUT_DIR/etc/wifi/bcmdhd_apsta.bin`.
+
+Named private input (6 SM-T377W stock files, firmware T377WVLS3BTJ1; not public inputs):
+
+| # | Destination under `vendor/samsung/gteslte/` | Stock source path (`system` partition) | Size (bytes) | SHA-256 | SHA-1 |
+|---|---|---|---:|---|---|
+| 1 | `proprietary/vendor/etc/wifi/bcmdhd_apsta_t377w.bin` | `etc/wifi/bcmdhd_apsta.bin` | 480674 | `b333ffe8fc3c1f72cd45fc56b8a9a964f8415b4f0dcb4609cb46677c3039ffd6` | `7a1f422c3183480ff27b0c79baa09c7760328e99` |
+| 2 | `proprietary/vendor/etc/wifi/bcmdhd_mfg_t377w.bin` | `etc/wifi/bcmdhd_mfg.bin` | 519751 | `abcf0cc81b84d9778a9cb8b4f0ababa18f81e0add79f8d156d29885903add5d4` | `632d8c284a3b28cac81bb510419994747403eb5c` |
+| 3 | `proprietary/vendor/etc/wifi/bcmdhd_sta_t377w.bin` | `etc/wifi/bcmdhd_sta.bin` | 618596 | `7f00a16adbdac496c09dbc0fac1114d279cc6a192179b6e35c473d5e3224c3c3` | `0743acbaff6c9a95a4432fcf7172125a1c538bc7` |
+| 4 | `proprietary/vendor/etc/wifi/nvram_mfg_t377w.txt` | `etc/wifi/nvram_mfg.txt` | 2430 | `1339342289b5d3e4563a47ec66813033a2828aa090fa33e8677a8362dcb0337c` | `2c82dbe6b5f2a568f39581ba888e161fb9e9d7bb` |
+| 5 | `proprietary/vendor/etc/wifi/nvram_net_t377w.txt` | `etc/wifi/nvram_net.txt` | 2439 | `d993daff4f5ebdef4068c56256f2c0f3b75410d331ed5967a1710d77dba61860` | `18b0d2cd558d8944bd2cf8fa09d19ba4f990c23b` |
+| 6 | `proprietary/vendor/lib/libbt-vendor.so` | `vendor/lib/libbt-vendor.so` | 38896 | `86e280df6bfd18ed2438b6b44435a1a3f27221a9522c1be7b36bc88963bcb1b7` | `ef9b15022eb5caa127a54cfa320f7a154c075335` |
+
+The SHA-256 is the check; the SHA-1 is listed for comparison with older records. The `_t377w` names are this recipe's destination names, not stock names.
+
+Public camera input (not private): the same block copies two J2 camera files from the public project the overlay already pins at `vendor/samsung`, `Exynos3475/android_vendor_samsung` at `12a1fb3e1fb16099f1382b64227de2114daefa36`. They overwrite two tracked files of the reverted tree.
+
+| Destination under `vendor/samsung/gteslte/` | Source in the workspace | Size (bytes) | SHA-256 |
+|---|---|---:|---|
+| `proprietary/lib/hw/camera.vendor.exynos5.so` | `vendor/samsung/j2lte/proprietary/lib/hw/camera.vendor.exynos5.so` | 13748 | `f559a84b09fff8a6e118a346c06b60bbd07535464f5f455c71b476a7b558a2a0` |
+| `proprietary/lib/libexynoscameraexternal.so` | `vendor/samsung/j2lte/proprietary/lib/libexynoscameraexternal.so` | 177720 | `f702fc8d20c8afafc7094a8393ede3ee03bab500c1f8a97540fc6f78fd7f2051` |
+
+This revision does not supply copies at `proprietary/vendor/lib/hw/camera.vendor.exynos5.so` or `proprietary/vendor/lib/libexynoscameraexternal.so`; no makefile line in the vendor project references those two paths. Leaving them out is subject to the next recipe build proving the installed file set unchanged.
+
+```bash
+set -e -o pipefail
+VENDOR_DIR="$WORKSPACE/vendor/samsung/gteslte"
+DONOR_DIR="$WORKSPACE/vendor/samsung/j2lte"
+VENDOR_PATCH="${VENDOR_PATCH:-$INTEGRATION_ROOT/patches/lineage-17.1/gteslte/vendor/samsung/gteslte/0001-gteslte-t377w-vendor-makefiles.patch}"
+case "$VENDOR_PATCH" in
+  /*) ;;
+  *) printf 'VENDOR_PATCH must be absolute\n' >&2; exit 1 ;;
+esac
+if [ ! -f "$VENDOR_PATCH" ] || [ -L "$VENDOR_PATCH" ]; then
+  printf 'Vendor patch must be a regular non-symlink file: %s\n' "${VENDOR_PATCH##*/}" >&2
+  exit 1
+fi
+test "$(sha256sum "$VENDOR_PATCH" | awk '{print $1}')" = \
+  'd42d2c3f589697d174af5733876f3f1ac4d600b6f7a11a63587ac4a78d636a93'
+case "${PRIVATE_INPUT_DIR:-}" in
+  /*) ;;
+  *) printf 'PRIVATE_INPUT_DIR must be set to an absolute path\n' >&2; exit 1 ;;
+esac
+case "$PRIVATE_INPUT_DIR/" in
+  "$WORKSPACE"/*) printf 'PRIVATE_INPUT_DIR must be outside WORKSPACE\n' >&2; exit 1 ;;
+esac
+test -d "$PRIVATE_INPUT_DIR"
+
+# Start from the unmodified reverted public tree.
+test "$(git -C "$VENDOR_DIR" rev-parse 'HEAD^{tree}')" = \
+  'ca423de52b0c5a3a15ebcc206e4fbab6a8e27c06'
+test -z "$(git -C "$VENDOR_DIR" status --porcelain --untracked-files=all)"
+
+# Apply the vendor patch to the index and work tree, then check the index tree.
+git -C "$VENDOR_DIR" apply --index --check "$VENDOR_PATCH"
+git -C "$VENDOR_DIR" apply --index "$VENDOR_PATCH"
+test "$(git -C "$VENDOR_DIR" write-tree)" = \
+  'f00c769a5d3d6068ceaadfe030a7b5eafdeac371'
+
+# copy_checked ROOT SOURCE SHA256 DESTINATION: check the source, copy, check the copy.
+copy_checked() {
+  local root="$1" source="$2" sha="$3" dest="$VENDOR_DIR/$4"
+  if [ ! -f "$root/$source" ] || [ -L "$root/$source" ]; then
+    printf 'Input must be a regular non-symlink file: %s\n' "$source" >&2
+    return 1
+  fi
+  if [ "$(sha256sum "$root/$source" | awk '{print $1}')" != "$sha" ]; then
+    printf 'Input SHA-256 mismatch: %s\n' "$source" >&2
+    return 1
+  fi
+  test -d "${dest%/*}"
+  cp "$root/$source" "$dest"
+  test "$(sha256sum "$dest" | awk '{print $1}')" = "$sha"
+}
+
+# Public J2 camera files: these destinations are tracked files of the reverted tree.
+for dest in proprietary/lib/hw/camera.vendor.exynos5.so \
+  proprietary/lib/libexynoscameraexternal.so; do
+  test -f "$VENDOR_DIR/$dest"
+done
+copy_checked "$DONOR_DIR" proprietary/lib/hw/camera.vendor.exynos5.so \
+  'f559a84b09fff8a6e118a346c06b60bbd07535464f5f455c71b476a7b558a2a0' \
+  proprietary/lib/hw/camera.vendor.exynos5.so
+copy_checked "$DONOR_DIR" proprietary/lib/libexynoscameraexternal.so \
+  'f702fc8d20c8afafc7094a8393ede3ee03bab500c1f8a97540fc6f78fd7f2051' \
+  proprietary/lib/libexynoscameraexternal.so
+
+# Named private input: these destinations must not exist yet. The reverted tree has
+# no proprietary/vendor/lib directory, so create it.
+test ! -e "$VENDOR_DIR/proprietary/vendor/lib"
+mkdir "$VENDOR_DIR/proprietary/vendor/lib"
+for dest in proprietary/vendor/etc/wifi/bcmdhd_apsta_t377w.bin \
+  proprietary/vendor/etc/wifi/bcmdhd_mfg_t377w.bin \
+  proprietary/vendor/etc/wifi/bcmdhd_sta_t377w.bin \
+  proprietary/vendor/etc/wifi/nvram_mfg_t377w.txt \
+  proprietary/vendor/etc/wifi/nvram_net_t377w.txt \
+  proprietary/vendor/lib/libbt-vendor.so; do
+  if [ -e "$VENDOR_DIR/$dest" ] || [ -L "$VENDOR_DIR/$dest" ]; then
+    printf 'Refusing existing destination: %s\n' "$dest" >&2
+    exit 1
+  fi
+done
+copy_checked "$PRIVATE_INPUT_DIR" etc/wifi/bcmdhd_apsta.bin \
+  'b333ffe8fc3c1f72cd45fc56b8a9a964f8415b4f0dcb4609cb46677c3039ffd6' \
+  proprietary/vendor/etc/wifi/bcmdhd_apsta_t377w.bin
+copy_checked "$PRIVATE_INPUT_DIR" etc/wifi/bcmdhd_mfg.bin \
+  'abcf0cc81b84d9778a9cb8b4f0ababa18f81e0add79f8d156d29885903add5d4' \
+  proprietary/vendor/etc/wifi/bcmdhd_mfg_t377w.bin
+copy_checked "$PRIVATE_INPUT_DIR" etc/wifi/bcmdhd_sta.bin \
+  '7f00a16adbdac496c09dbc0fac1114d279cc6a192179b6e35c473d5e3224c3c3' \
+  proprietary/vendor/etc/wifi/bcmdhd_sta_t377w.bin
+copy_checked "$PRIVATE_INPUT_DIR" etc/wifi/nvram_mfg.txt \
+  '1339342289b5d3e4563a47ec66813033a2828aa090fa33e8677a8362dcb0337c' \
+  proprietary/vendor/etc/wifi/nvram_mfg_t377w.txt
+copy_checked "$PRIVATE_INPUT_DIR" etc/wifi/nvram_net.txt \
+  'd993daff4f5ebdef4068c56256f2c0f3b75410d331ed5967a1710d77dba61860' \
+  proprietary/vendor/etc/wifi/nvram_net_t377w.txt
+copy_checked "$PRIVATE_INPUT_DIR" vendor/lib/libbt-vendor.so \
+  '86e280df6bfd18ed2438b6b44435a1a3f27221a9522c1be7b36bc88963bcb1b7' \
+  proprietary/vendor/lib/libbt-vendor.so
+
+# The vendor project must now differ from the pinned tree by exactly these paths.
+EXPECTED_STATUS='M  Android.mk
+M  gteslte-vendor.mk
+ M proprietary/lib/hw/camera.vendor.exynos5.so
+ M proprietary/lib/libexynoscameraexternal.so
+?? proprietary/vendor/etc/wifi/bcmdhd_apsta_t377w.bin
+?? proprietary/vendor/etc/wifi/bcmdhd_mfg_t377w.bin
+?? proprietary/vendor/etc/wifi/bcmdhd_sta_t377w.bin
+?? proprietary/vendor/etc/wifi/nvram_mfg_t377w.txt
+?? proprietary/vendor/etc/wifi/nvram_net_t377w.txt
+?? proprietary/vendor/lib/libbt-vendor.so'
+test "$(git -C "$VENDOR_DIR" status --porcelain --untracked-files=all)" = "$EXPECTED_STATUS"
+```
+
+After this step `vendor/samsung/gteslte` is no longer a clean checkout. It has 4 modified tracked files (`Android.mk` and `gteslte-vendor.mk` from the patch, staged; the two camera files, unstaged) and 6 untracked files (the named private input, one of them in the new directory `proprietary/vendor/lib/`). `HEAD` stays at `85b273169fc6c1a7eb784af0be31bbd12a0025e8`. The post-build `repo status` evidence (R6) lists these modified tracked and untracked files under `vendor/samsung/gteslte`; for this revision that is the expected state, not a private checkout. Any other modified or untracked file there stops the sequence above.
 
 ## Build with a fresh output directory
 
@@ -266,7 +416,7 @@ The historical r1 record identifies the 2026-12-20 `lineage-17.1-20261220-UNOFFI
 
 ## Validated public-input result
 
-The 2026-12-22 fresh public-only validation ran the five blocks without edits, including the tag-only shallow fetch, and completed `mka bacon -j16` with `rc=0`. It produced exactly one package, plus `boot.img` and `recovery.img`: `lineage-17.1-20261222-UNOFFICIAL-gteslte.zip` SHA-256 `347df9aad2251c1f7d082ba30c8478e845b1eb866f9a98b48475cfe0da12c0cd`, `boot.img` SHA-256 `70db00279f2fb4b94fb03434a0cc16d9543a467cb712cb492db4e4a26909f739`, and `recovery.img` SHA-256 `a87a1f4c611406b86c3de6135e0715d4400424be2cf0c30e7a910953e059dfa7`.
+This section records the 2026-12-22 validation of the previous revision (vendor pin `81420d2b68d123895b5afc89c6f32dd43eb9d3e9`, no private input, no vendor patch); it is not evidence for this revision. The 2026-12-22 fresh public-only validation ran the five blocks without edits, including the tag-only shallow fetch, and completed `mka bacon -j16` with `rc=0`. It produced exactly one package, plus `boot.img` and `recovery.img`: `lineage-17.1-20261222-UNOFFICIAL-gteslte.zip` SHA-256 `347df9aad2251c1f7d082ba30c8478e845b1eb866f9a98b48475cfe0da12c0cd`, `boot.img` SHA-256 `70db00279f2fb4b94fb03434a0cc16d9543a467cb712cb492db4e4a26909f739`, and `recovery.img` SHA-256 `a87a1f4c611406b86c3de6135e0715d4400424be2cf0c30e7a910953e059dfa7`.
 
 The inline manifest verifier reported 797/797 project HEADs and the kernel linkfile. Against the archived original r1 and the secondary clean reference, the comparison found 2,880 identical system-image entries, 957 entries with expected content differences, and 0 unexplained differences. The explained differences include the r1-only `/adb_keys`, the stale `/system/etc/recovery-resource.dat`, and expected build-path/date/signature or image metadata changes. This comparison is evidence about the recorded source and outputs; it is not a bit-identity claim.
 
@@ -274,7 +424,7 @@ The kernel localversion also differs as expected: the recipe build reports `3.10
 
 ## Outer validation controls and retained pre/post conditions
 
-The five blocks contain the inline checks needed for the documented workflow: manifest hashes, tag object and peeled-commit checks, every project `HEAD`, the kernel linkfile, lunch-derived ADB pre-auth checks, the `PRODUCT_ADB_KEYS` assignment scan, and artifact presence/count checks. They do not include the separate outer controls used for the 2026-12-22 validation.
+The six blocks contain the inline checks needed for the documented workflow: manifest hashes, tag object and peeled-commit checks, every project `HEAD`, the kernel linkfile, the vendor `HEAD` and tree, the vendor patch digest and patched tree, the SHA-256 of every supplied input and the exact vendor status, lunch-derived ADB pre-auth checks, the `PRODUCT_ADB_KEYS` assignment scan, and artifact presence/count checks. They do not include the separate outer controls used for the 2026-12-22 validation.
 
 Those outer controls were broader guards and archive comparison: free-space and guide-hash checks; credential and URL-rewrite hygiene; `GIT_ASKPASS` and broad `ADB*` environment-name checks; pre-build checks for `vendor/extra`, `adb_keys`/`*adbkey*` files, `PRODUCT_ADB_KEYS` mentions, and staged-key content across source and workspace files; post-build checks for key files or staged-key content in product output, public fetch URLs, and `repo status`; then archive comparison with the original r1 and secondary clean reference. These controls are validation context, not extra executable blocks in this guide.
 
@@ -285,7 +435,9 @@ Retain these practical no-key conditions around a local build: before syncing/bu
 - **`repo sync` cannot resolve the common pin:** confirm the sync command did not contain `--no-tags`, then verify the live annotated tag check above. Never fetch from an old local checkout or use a private/list fallback; the tag-only shallow path was validated on 2026-12-22, and a failure remains terminal.
 - **`vendor_property_contexts` reports undefined `telephony_config_prop` or `vendor_radio_prop`:** check whether the common project is at `0a911abc707e278b936356dd22ee57fea2fd0ec6`. Re-run the manifest/HEAD check; do not add an unrecorded `property.te` patch.
 - **`build/envsetup.sh` reports `ZSH_VERSION` unbound:** `set -u` leaked into the shell. Start a new shell and use the build block exactly as shown, with `set +u` before sourcing.
-- **The build stops on a missing Samsung blob or license-restricted input:** check the pinned public device, common, kernel, vendor, toolchain, and Exynos hardware projects and your permissions to obtain any separately licensed Samsung material. If the pinned public projects or required permissions are unavailable, stop; never substitute extra files, a private repository, credentials, or an unrecorded patch.
+- **The build stops on a missing Samsung blob or license-restricted input:** check that the named private input step completed, including its final status check, in this workspace. Then check the pinned public device, common, kernel, vendor, toolchain, and Exynos hardware projects and your permissions to obtain any separately licensed Samsung material. If the pinned public projects or required permissions are unavailable, stop; never substitute files other than the named private input, a private repository, credentials, or any patch other than `0001-gteslte-t377w-vendor-makefiles.patch`.
 - **The linkfile check fails:** the overlay was not materialized or the project layout is not the manifest layout. Stop before building.
 
-The earlier `r1` artifact booted on one SM-T377W with SELinux **Permissive**. That bounded evidence belongs to the original, incremental build and is not a test of this clean source set; no radio or camera result is claimed here. The clean public-input build was built only and was not flashed or booted. This recipe makes no claim of a fresh public-only hardware test, bit identity with `r1`, or support for another device variant.
+Evidence status for this revision (rev3): **not built**. No build has run with the reverted vendor pin, the vendor patch and the named private input; every build, boot and comparison statement in this guide belongs to an earlier revision.
+
+The earlier `r1` artifact booted on one SM-T377W with SELinux **Permissive**. That bounded evidence belongs to the original, incremental build and is not a test of this clean source set; no radio or camera result is claimed here. The 2026-12-22 clean public-input build (vendor pin `81420d2b68d123895b5afc89c6f32dd43eb9d3e9`) was built only and was not flashed or booted. This recipe makes no claim of a fresh public-only hardware test, bit identity with `r1`, or support for another device variant.

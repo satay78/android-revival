@@ -37,6 +37,8 @@ Every result must name the device model, codename, Android release, ROM line, ma
 
 For current public source records, use the [Tab E overview](devices/samsung/gteslte/README.md), the [LineageOS 17.1 public guide](devices/samsung/gteslte/lineage-17.1.md) and the [LineageOS 20 overlay](manifests/lineage-20.0/gteslte.xml) as the relevant public references. Link the record that supplied the input rather than restating an unpinned procedure.
 
+Source access for the SM-T377W (`gteslte`) [LineageOS 17.1 public guide](devices/samsung/gteslte/lineage-17.1.md), rev3: restricted or unavailable input: 6 named SM-T377W stock files
+
 ## Keys and recovery boundaries
 
 Test-keys identify a development signing state. They are not release-signing evidence and do not establish a release candidate. A release candidate requires a verifiable release signature and public verification material. Never publish signing secrets, ADB keys or credentials.
