@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:21 +0000
+Subject: [PATCH 1/2] r1: LineageOS 23.2 Pixel port (shared-lower r1 state)
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: marlin-view/_port/r3/r2export/frameworks_base.patch sha256 d6a392d58ebcd1b629b270d78eb1b0ca441ef5153cc5940fceb941c6f7ab13d2
+
+Change-Id: I0354d30cad01c2515c00c19353a1150bc869647d
+---
+ libs/hwui/jni/Bitmap.cpp | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/libs/hwui/jni/Bitmap.cpp b/libs/hwui/jni/Bitmap.cpp
+index 4ca72f00e8eb3c30a0a58d2aec42a12895a55628..9b84ef34a2a4032feedabb32ce744736db05df32 100644
+--- a/libs/hwui/jni/Bitmap.cpp
++++ b/libs/hwui/jni/Bitmap.cpp
+@@ -784,7 +784,17 @@ static binder_status_t writeBlob(AParcel* parcel, uint64_t bitmapId, const SkBit
+                                             bitmap.width(), bitmap.height(), size);
+         base::unique_fd fd;
+ 
+-        if (com::android::graphics::hwui::flags::bitmap_use_memfd()) {
++        static const bool sSupportsMemfdFutureWrite = []() {
++            base::unique_fd probeFd(
++                    syscall(__NR_memfd_create, "bitmap_seal_probe", MFD_CLOEXEC | MFD_ALLOW_SEALING));
++            if (probeFd.get() < 0) {
++                return false;
++            }
++            return fcntl(probeFd.get(), F_ADD_SEALS,
++                         F_SEAL_GROW | F_SEAL_SHRINK | F_SEAL_FUTURE_WRITE) == 0;
++        }();
++
++        if (com::android::graphics::hwui::flags::bitmap_use_memfd() && sSupportsMemfdFutureWrite) {
+             fd.reset(syscall(__NR_memfd_create, ashmemId.c_str(), MFD_CLOEXEC | MFD_ALLOW_SEALING));
+             if (fd.get() < 0) {
+                 return STATUS_NO_MEMORY;

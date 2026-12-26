@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:19 +0000
+Subject: [PATCH 2/3] r5: re-allow getdents for 32-bit apps (seccomp)
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: taimen-fix/_port/r5/bionic-01-seccomp-getdents.patch sha256 4d3856df5214a90c84be384a143e63fd921fb08bc5093bd3de80b693292b02f2
+
+Change-Id: Ibcc975c580d83cd1758d6a09a6b3cff60f115dfd
+---
+ libc/SECCOMP_ALLOWLIST_APP.TXT | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/libc/SECCOMP_ALLOWLIST_APP.TXT b/libc/SECCOMP_ALLOWLIST_APP.TXT
+index bf443adb4524a8fe699218d71ff7ca64c66e831a..a46a33cb4fff90b5d2b1e2532acef78c04918023 100644
+--- a/libc/SECCOMP_ALLOWLIST_APP.TXT
++++ b/libc/SECCOMP_ALLOWLIST_APP.TXT
+@@ -12,6 +12,7 @@ stat64(const char*, struct stat64*)	lp32
+ 
+ # b/34813887
+ open(const char *path, int oflag, ... ) lp32,x86_64
++getdents(unsigned int fd, struct linux_dirent *dirp, unsigned int count) lp32,x86_64
+ 
+ # b/34719286
+ eventfd(unsigned int initval, int flags)	lp32

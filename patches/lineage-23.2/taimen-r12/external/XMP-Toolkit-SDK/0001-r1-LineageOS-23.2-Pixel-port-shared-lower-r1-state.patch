@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:21 +0000
+Subject: [PATCH] r1: LineageOS 23.2 Pixel port (shared-lower r1 state)
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: marlin-view/_port/r3/r2export/external_XMP-Toolkit-SDK.patch sha256 1d2afbd048fa1dc804ac525c976bcd606430996b5683092191f00d5c0e696c78
+
+Change-Id: Id8ff9271ce1f18466ebbf38db25ec3ca9274e256
+---
+ Android.bp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/Android.bp b/Android.bp
+index cce5062d19672768ac9a5646133d0416d56f9b92..037d8311a3bd462fcedad8ebf271be6a0f08b38b 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -16,6 +16,7 @@ license {
+ cc_library {
+     name: "zuid_md5",
+     host_supported: true,
++    vendor_available: true,
+     sdk_version: "current",
+     stl: "c++_shared",
+     target: {
+@@ -37,6 +38,7 @@ cc_library {
+ cc_library {
+     name: "xmp_toolkit_sdk",
+     host_supported: true,
++    vendor_available: true,
+     sdk_version: "current",
+     stl: "c++_shared",
+     export_include_dirs: [

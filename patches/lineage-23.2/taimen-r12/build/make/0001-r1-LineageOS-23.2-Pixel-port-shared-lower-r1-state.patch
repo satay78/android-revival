@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:19 +0000
+Subject: [PATCH] r1: LineageOS 23.2 Pixel port (shared-lower r1 state)
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: marlin-view/_port/r3/r2export/build_make.patch sha256 39c8c48da49a0673b0be63403e4b1f06004171a1b2ffd19569ea2ce2eb8049fb
+
+Change-Id: Ic5bf8a796d45762d22318ce7c2ef78941e236c59
+---
+ core/binary.mk | 27 +++++++++++++++++++++++++++
+ 1 file changed, 27 insertions(+)
+
+diff --git a/core/binary.mk b/core/binary.mk
+index 825d58f55db347be08fb74e63cd03a420eb08a59..d6616af4c9ca1b932b2fb0ab4c837ca1bb062fd5 100644
+--- a/core/binary.mk
++++ b/core/binary.mk
+@@ -43,6 +43,33 @@ endif
+ 
+ my_soong_problems :=
+ 
++# Automatically replace the old-style kernel header include with a dependency
++# on the generated_kernel_headers header library when building inline
++ifeq ($(INLINE_KERNEL_BUILDING),true)
++ifneq (,$(findstring $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/include,$(LOCAL_C_INCLUDES)))
++  LOCAL_C_INCLUDES := $(patsubst $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/include,,$(LOCAL_C_INCLUDES))
++  LOCAL_HEADER_LIBRARIES += generated_kernel_headers
++endif
++
++# Some qcom binaries use this weird -isystem include...
++ifneq (,$(findstring $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/include,$(LOCAL_CFLAGS)))
++  LOCAL_CFLAGS := $(patsubst -isystem $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/include,,$(LOCAL_CFLAGS))
++  LOCAL_HEADER_LIBRARIES += generated_kernel_headers
++endif
++
++# Remove KERNEL_OBJ/usr from any LOCAL_ADDITIONAL_DEPENDENCIES, we will
++# just include generated_kernel_headers which already has the proper
++# dependency
++ifneq (,$(findstring $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr,$(LOCAL_ADDITIONAL_DEPENDENCIES)))
++  LOCAL_ADDITIONAL_DEPENDENCIES := $(patsubst $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr,,$(LOCAL_ADDITIONAL_DEPENDENCIES))
++endif
++
++# Replace device_kernel_headers with generated_kernel_headers
++ifneq (,$(findstring device_kernel_headers,$(LOCAL_HEADER_LIBRARIES)))
++  LOCAL_HEADER_LIBRARIES := $(patsubst device_kernel_headers,generated_kernel_headers,$(LOCAL_HEADER_LIBRARIES))
++endif
++endif
++
+ # The following LOCAL_ variables will be modified in this file.
+ # Because the same LOCAL_ variables may be used to define modules for both 1st arch and 2nd arch,
+ # we can't modify them in place.

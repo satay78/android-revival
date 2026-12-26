@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:22 +0000
+Subject: [PATCH] r1: LineageOS 23.2 Pixel port (shared-lower r1 state)
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: marlin-view/_port/r3/r2export/hardware_qcom_gps.patch sha256 76a29bdd4df74786cabffbb5933f4692783dcb57406817b068fd66822f1f697e
+
+Change-Id: Iafb31a4b977b41cafa62995471e1517d4af82861
+---
+ msm8998/gnss/GnssAdapter.cpp | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/msm8998/gnss/GnssAdapter.cpp b/msm8998/gnss/GnssAdapter.cpp
+index 98535f44bbc3869d05730703628624f78ddaac76..57634ec3ac49713d1aacf7ef70ac086185e1276b 100644
+--- a/msm8998/gnss/GnssAdapter.cpp
++++ b/msm8998/gnss/GnssAdapter.cpp
+@@ -2838,8 +2838,8 @@ bool GnssAdapter::getDebugReport(GnssDebugReport& r)
+                  (float)(reports.mTimeAndClock.back().mLeapSecUnc))*1000.0f;
+         r.mTime.frequencyUncertaintyNsPerSec =
+             (float)(reports.mTimeAndClock.back().mClockFreqBiasUnc);
+-        LOC_LOGV("getDebugReport - timeestimate=%ld unc=%f frequnc=%f",
+-                r.mTime.timeEstimate,
++        LOC_LOGV("getDebugReport - timeestimate=%lld unc=%f frequnc=%f",
++                (long long)r.mTime.timeEstimate,
+                 r.mTime.timeUncertaintyNs, r.mTime.frequencyUncertaintyNsPerSec);
+     }
+     else {
+@@ -2852,7 +2852,7 @@ bool GnssAdapter::getDebugReport(GnssDebugReport& r)
+     convertSatelliteInfo(r.mSatelliteInfo, GNSS_SV_TYPE_QZSS, reports);
+     convertSatelliteInfo(r.mSatelliteInfo, GNSS_SV_TYPE_BEIDOU, reports);
+     convertSatelliteInfo(r.mSatelliteInfo, GNSS_SV_TYPE_GALILEO, reports);
+-    LOC_LOGV("getDebugReport - satellite=%lu", r.mSatelliteInfo.size());
++    LOC_LOGV("getDebugReport - satellite=%zu", r.mSatelliteInfo.size());
+ 
+     return true;
+ }

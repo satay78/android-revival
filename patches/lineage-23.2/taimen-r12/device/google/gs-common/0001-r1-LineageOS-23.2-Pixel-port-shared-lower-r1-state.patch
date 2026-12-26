@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:20 +0000
+Subject: [PATCH] r1: LineageOS 23.2 Pixel port (shared-lower r1 state)
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: marlin-view/_port/r3/r2export/device_google_gs-common.patch sha256 4d7e445325cf40190458661f506c5d2e450fb23c8e3edfd699b67cb55ffc3159
+
+Change-Id: I2c881535da920375f3d3574cf13ca25ac91b2632
+---
+ gsa/Android.bp | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/gsa/Android.bp b/gsa/Android.bp
+index 59e03692330dbaa8031127c4428b499ed77559d9..0bbad4554543c6536b196f1434c5161a37e21e09 100644
+--- a/gsa/Android.bp
++++ b/gsa/Android.bp
+@@ -10,7 +10,6 @@ cc_binary {
+         "-Wall",
+         "-Wextra",
+         "-Werror",
+-        "-pedantic",
+     ],
+     shared_libs: [
+         "libdump",

@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:21 +0000
+Subject: [PATCH] r1: LineageOS 23.2 Pixel port (shared-lower r1 state)
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: marlin-view/_port/r3/r2export/external_google-highway.patch sha256 e4848670664ffbe7790a14c7d58658ef918f45b93dbb339eb6809dc3794fdd33
+
+Change-Id: I7926d320faeb92cda778d5564ec69b0918cd79d7
+---
+ Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Android.bp b/Android.bp
+index 56cc9bf5fdef37c2433c058ed2ea006fe7cabba4..421822cfaaf7c7fd09f017f7071bf28e419b209d 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -18,6 +18,7 @@ license {
+ cc_library {
+     name: "libhwy",
+     host_supported: true,
++    vendor_available: true,
+     sdk_version: "current",
+     stl: "c++_shared",
+     export_include_dirs: [

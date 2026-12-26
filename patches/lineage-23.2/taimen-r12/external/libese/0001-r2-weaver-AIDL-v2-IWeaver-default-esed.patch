@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:21 +0000
+Subject: [PATCH] r2: weaver AIDL v2 IWeaver/default (esed)
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: taimen-fix/_port/weaverfix.patch sha256 6059db81e683995c779ecf5827e38e990f6876a5de75a352b2f69e9b1ddb4064
+
+Change-Id: Ie6214b3498b7cbc656f2c48593e68163dbbfce94
+---
+ esed/esed.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/esed/esed.cpp b/esed/esed.cpp
+index 434e04301629c55d74ca2083157b7d41ad94642a..93bb9ebbce72de458eb97cd45274cf414cfce92b 100644
+--- a/esed/esed.cpp
++++ b/esed/esed.cpp
+@@ -70,7 +70,7 @@ int main(int /* argc */, char** /* argv */) {
+ 
+     // Create Weaver HAL instance
+     std::shared_ptr<Weaver> weaver = ndk::SharedRefBase::make<Weaver>(ese);
+-    auto instanceName = std::string(Weaver::descriptor) + "/weaver";
++    auto instanceName = std::string(Weaver::descriptor) + "/default";
+     auto status = AServiceManager_addService(weaver->asBinder().get(), instanceName.c_str());
+     if (status != STATUS_OK) {
+         LOG(ERROR) << "Failed to register Weaver as a service (status: " << status << ")";

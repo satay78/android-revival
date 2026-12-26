@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:22 +0000
+Subject: [PATCH] r3: IMS ImsServiceControllerCompat executor fix
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: taimen-fix/_port/imsfix.patch sha256 4ad7b7f1c8515183600fb27c6c4c2db2a2ac0a802076e60c8707636fcd21e3e7
+
+Change-Id: I607fd81c7f65fa6a6153c7ba98e7c1a88dd94171
+---
+ .../telephony/ims/ImsServiceControllerCompat.java    | 12 ++++++++++--
+ 1 file changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/src/java/com/android/internal/telephony/ims/ImsServiceControllerCompat.java b/src/java/com/android/internal/telephony/ims/ImsServiceControllerCompat.java
+index 440d7840c90afcf74e9e8dc545c408c68d95f0ed..2b5c113a625162a54d173377fe44c97a144cb3b2 100644
+--- a/src/java/com/android/internal/telephony/ims/ImsServiceControllerCompat.java
++++ b/src/java/com/android/internal/telephony/ims/ImsServiceControllerCompat.java
+@@ -251,12 +251,20 @@ public class ImsServiceControllerCompat extends ImsServiceController {
+         MmTelInterfaceAdapter interfaceAdapter = getInterface(slotId);
+         MmTelFeatureCompatAdapter mmTelAdapter = mMmTelFeatureFactory.create(mContext, slotId,
+                 interfaceAdapter);
++        // Compat ImsServices never pass through ImsService#setupFeature/getConfig, so nothing
++        // sets the default executors of these adapters, and the stubs throw NPE on a null
++        // executor (CompletableFuture.runAsync). Use a direct executor, the same default that
++        // ImsService#getExecutor returns for non-compat ImsServices.
++        mmTelAdapter.setDefaultExecutor(Runnable::run);
+         mMmTelCompatAdapters.put(slotId, mmTelAdapter);
+         ImsRegistrationCompatAdapter regAdapter = new ImsRegistrationCompatAdapter();
++        regAdapter.setDefaultExecutor(Runnable::run);
+         mmTelAdapter.addRegistrationAdapter(regAdapter);
+         mRegCompatAdapters.put(slotId, regAdapter);
+-        mConfigCompatAdapters.put(slotId, new ImsConfigCompatAdapter(
+-                mmTelAdapter.getOldConfigInterface()));
++        ImsConfigCompatAdapter configAdapter = new ImsConfigCompatAdapter(
++                mmTelAdapter.getOldConfigInterface());
++        configAdapter.setDefaultExecutor(Runnable::run);
++        mConfigCompatAdapters.put(slotId, configAdapter);
+         return mmTelAdapter.getBinder();
+     }
+ 

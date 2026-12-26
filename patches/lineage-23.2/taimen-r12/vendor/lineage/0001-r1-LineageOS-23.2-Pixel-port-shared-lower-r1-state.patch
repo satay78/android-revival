@@ -1,0 +1,266 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:24 +0000
+Subject: [PATCH] r1: LineageOS 23.2 Pixel port (shared-lower r1 state)
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: marlin-view/_port/r3/r2export/vendor_lineage.patch sha256 5a6a6af095a26fca992d63ad0b832d2f017cda62900cd02c0d5cb99f502eb606
+_port: marlin-view/_port/r3/r2export/vendor_lineage_config_device_framework_matrix.xml sha256 7cfb5692b2a4ee9451d9233d8aaac278eabb6aff656ce8cd076fa718a703a756
+
+Change-Id: Ib679523c1f6ba405bd11cb2a251a1de4c34a3ced
+---
+ config/BoardConfigKernel.mk        |   2 +-
+ config/device_framework_matrix.xml | 231 +++++++++++++++++++++++++++++
+ 2 files changed, 232 insertions(+), 1 deletion(-)
+
+diff --git a/config/BoardConfigKernel.mk b/config/BoardConfigKernel.mk
+index 13c3ea711b422c2a499e3ceb012a36f583b18cb5..7b619c97f0a24371046772e2de6a1639958cb49a 100644
+--- a/config/BoardConfigKernel.mk
++++ b/config/BoardConfigKernel.mk
+@@ -271,7 +271,7 @@ KERNEL_MAKE_FLAGS += LIBCLANG_PATH=$(TARGET_KERNEL_CLANG_PATH)/lib
+ # This needs to be an absolute path, so only set this if the standard out dir isn't used
+ OUT_DIR_PREFIX := $(shell echo $(OUT_DIR) | sed -e 's|/target/.*$$||g')
+ KERNEL_BUILD_OUT_PREFIX :=
+-ifeq ($(OUT_DIR_PREFIX),out)
++ifeq ($(filter /%,$(OUT_DIR_PREFIX)),)
+     KERNEL_BUILD_OUT_PREFIX := $(BUILD_TOP)/
+ endif
+ 
+diff --git a/config/device_framework_matrix.xml b/config/device_framework_matrix.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..a0a113165e44c2229c2e3f3e4d6310d8d169a5c4
+--- /dev/null
++++ b/config/device_framework_matrix.xml
+@@ -0,0 +1,231 @@
++<?xml version="2.0" encoding="UTF-8"?>
++<!--
++     Copyright (C) 2021-2025 The LineageOS Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<compatibility-matrix version="2.0" type="framework">
++    <!-- Radio Config (backend) -->
++    <hal format="hidl" optional="true">
++        <name>lineage.hardware.radio.config</name>
++        <version>1.0-1</version>
++        <interface>
++            <name>IRadioConfig</name>
++            <instance>default</instance>
++        </interface>
++    </hal>
++    <!-- Charging -->
++    <hal format="hidl" optional="true">
++        <name>vendor.lineage.fastcharge</name>
++        <version>1.0</version>
++        <interface>
++            <name>IFastCharge</name>
++            <instance>default</instance>
++        </interface>
++    </hal>
++    <hal format="aidl" optional="true">
++        <name>vendor.lineage.health</name>
++        <version>1-2</version>
++        <interface>
++            <name>IChargingControl</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IFastCharge</name>
++            <instance>default</instance>
++        </interface>
++    </hal>
++    <hal format="aidl" optional="true">
++        <name>vendor.lineage.powershare</name>
++        <version>1</version>
++        <interface>
++            <name>IPowerShare</name>
++            <instance>default</instance>
++        </interface>
++    </hal>
++    <!-- Display -->
++    <hal format="aidl" optional="true">
++        <name>vendor.lineage.livedisplay</name>
++        <version>1</version>
++        <interface>
++            <name>IAdaptiveBacklight</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IAntiFlicker</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IAutoContrast</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IColorBalance</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IColorEnhancement</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IDisplayColorCalibration</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IDisplayModes</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IPictureAdjustment</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IReadingEnhancement</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>ISunlightEnhancement</name>
++            <instance>default</instance>
++        </interface>
++    </hal>
++    <hal format="hidl" optional="true">
++        <name>vendor.lineage.livedisplay</name>
++        <version>2.0</version>
++        <interface>
++            <name>IAdaptiveBacklight</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IAutoContrast</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IColorBalance</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IColorEnhancement</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IDisplayColorCalibration</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IDisplayModes</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IPictureAdjustment</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IReadingEnhancement</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>ISunlightEnhancement</name>
++            <instance>default</instance>
++        </interface>
++    </hal>
++    <hal format="hidl" optional="true">
++        <name>vendor.lineage.livedisplay</name>
++        <version>2.1</version>
++        <interface>
++            <name>IAdaptiveBacklight</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IAntiFlicker</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IAutoContrast</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IColorBalance</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IColorEnhancement</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IDisplayColorCalibration</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IDisplayModes</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IPictureAdjustment</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IReadingEnhancement</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>ISunlightEnhancement</name>
++            <instance>default</instance>
++        </interface>
++    </hal>
++    <!-- Touch -->
++    <hal format="aidl" optional="true">
++        <name>vendor.lineage.touch</name>
++        <version>1</version>
++        <interface>
++            <name>IGloveMode</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IHighTouchPollingRate</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IKeyDisabler</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IKeySwapper</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IStylusMode</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>ITouchscreenGesture</name>
++            <instance>default</instance>
++        </interface>
++    </hal>
++    <hal format="hidl" optional="true">
++        <name>vendor.lineage.touch</name>
++        <version>1.0</version>
++        <interface>
++            <name>IGloveMode</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IHighTouchPollingRate</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IKeyDisabler</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IKeySwapper</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>ITouchscreenGesture</name>
++            <instance>default</instance>
++        </interface>
++        <interface>
++            <name>IStylusMode</name>
++            <instance>default</instance>
++        </interface>
++    </hal>
++</compatibility-matrix>

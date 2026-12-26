@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:22 +0000
+Subject: [PATCH 2/2] r4: CNE receiver registration fix (BroadcastController)
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: taimen-fix/_port/cnefix.patch sha256 f78997573e191a005b360b462ad5fac40aaf7af028ab316a6b3cb12fd75d3368
+
+Change-Id: If0d2eebf25c1e51b3e6052aeb88f602efd6fed58
+---
+ .../com/android/server/am/BroadcastController.java   | 12 ++++++++++--
+ 1 file changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/services/core/java/com/android/server/am/BroadcastController.java b/services/core/java/com/android/server/am/BroadcastController.java
+index 31cc49ddf974ce16ad294090286f34b8eb27118e..b389c3f9b0f90a470f482eacc11a7f6f2a44e1af 100644
+--- a/services/core/java/com/android/server/am/BroadcastController.java
++++ b/services/core/java/com/android/server/am/BroadcastController.java
+@@ -456,8 +456,16 @@ class BroadcastController {
+         // Don't enforce the flag check if we're EITHER registering for only protected
+         // broadcasts, or the receiver is null (a sticky broadcast). Sticky broadcasts should
+         // not be used generally, so we will be marking them as exported by default
+-        boolean requireExplicitFlagForDynamicReceivers = CompatChanges.isChangeEnabled(
+-                DYNAMIC_RECEIVER_EXPLICIT_EXPORT_REQUIRED, callingUid);
++        // Old prebuilt apps sharing the system uid (for example Qualcomm CNEService, targetSdk
++        // 28) get the platform target SDK in uid-based compat checks (PlatformCompat
++        // fixTargetSdk), so this check would throw for them. For SYSTEM_UID callers, judge the
++        // change by the calling package's own target SDK instead.
++        boolean requireExplicitFlagForDynamicReceivers =
++                (callingUid == SYSTEM_UID && callerPackage != null)
++                        ? CompatChanges.isChangeEnabled(DYNAMIC_RECEIVER_EXPLICIT_EXPORT_REQUIRED,
++                                callerPackage, UserHandle.getUserHandleForUid(callingUid))
++                        : CompatChanges.isChangeEnabled(
++                                DYNAMIC_RECEIVER_EXPLICIT_EXPORT_REQUIRED, callingUid);
+ 
+         // A receiver that is visible to instant apps must also be exported.
+         final boolean unexportedReceiverVisibleToInstantApps =

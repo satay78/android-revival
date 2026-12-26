@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:22 +0000
+Subject: [PATCH] r1: LineageOS 23.2 Pixel port (shared-lower r1 state)
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: marlin-view/_port/r3/r2export/hardware_qcom_camera.patch sha256 cb1ca533b1d045da3b07cf2176e11e7cd80e5888a5233740941c89512380edcb
+
+Change-Id: I31bda0f10b0e59b82a79fcc89d670c63c26ebd5b
+---
+ .../QCamera2/stack/mm-camera-interface/src/mm_camera_stream.c | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/msm8998/QCamera2/stack/mm-camera-interface/src/mm_camera_stream.c b/msm8998/QCamera2/stack/mm-camera-interface/src/mm_camera_stream.c
+index 70cc642d3716fe88acec597dd826cd906cca50b3..e907aea3f44bde8900cb633745ecad6e5ee7d0b8 100644
+--- a/msm8998/QCamera2/stack/mm-camera-interface/src/mm_camera_stream.c
++++ b/msm8998/QCamera2/stack/mm-camera-interface/src/mm_camera_stream.c
+@@ -872,7 +872,9 @@ int32_t mm_stream_fsm_reg(mm_stream_t * my_obj,
+ 
+             pthread_mutex_lock(&my_obj->cmd_lock);
+             if (has_cb) {
+-                snprintf(my_obj->cmd_thread.threadName, THREAD_NAME_SIZE, "CAM_StrmAppData");
++                /* Local: "CAM_StrmAppData" needs 16 bytes and the buffer has 15, so the name
++                 * was always cut to this; current clang rejects the truncating call. */
++                snprintf(my_obj->cmd_thread.threadName, THREAD_NAME_SIZE, "CAM_StrmAppDat");
+                 mm_camera_cmd_thread_launch(&my_obj->cmd_thread,
+                                             mm_stream_dispatch_app_data,
+                                             (void *)my_obj);

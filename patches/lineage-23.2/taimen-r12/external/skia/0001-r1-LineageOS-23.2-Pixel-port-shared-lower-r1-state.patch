@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:21 +0000
+Subject: [PATCH] r1: LineageOS 23.2 Pixel port (shared-lower r1 state)
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: marlin-view/_port/r3/r2export/external_skia.patch sha256 acfb023c5f594319ae3040b0d26b42d0ad378915b0589237e525babcd29bb0d9
+
+Change-Id: I7b0d90724afd1ccd738617dcc1bbe444b6ddb9c2
+---
+ Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Android.bp b/Android.bp
+index 2eed822b2b5cd6c8f0352b370203aca45a9fa134..fd72cf61899cc08406677b0ec7404a343970ddc1 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -1136,6 +1136,7 @@ gensrcs {
+ cc_library_static {
+     name: "libskia_skcms",
+     host_supported: true,
++    vendor_available: true,
+     sdk_version: "current",
+     srcs: [
+         "modules/skcms/skcms.cc",

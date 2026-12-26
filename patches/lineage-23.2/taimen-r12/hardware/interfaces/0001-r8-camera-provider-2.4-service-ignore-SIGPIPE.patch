@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:04:25 +0000
+Subject: [PATCH] r8: camera provider 2.4 service: ignore SIGPIPE
+
+
+LineageOS 23.2 taimen r8 build input (android16 lane, 2026-12-21).
+_port: taimen-fix/_port/r8/r8-b-camera-provider-sigpipe.patch sha256 5aa0377a062bf72866c0f15b02a7696bdb28b198fd7a29a347b9c65bc3672a5a
+
+Change-Id: If17049ce9782dff01397f70bfde6f052955057fe
+---
+ camera/provider/2.4/default/service.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/camera/provider/2.4/default/service.cpp b/camera/provider/2.4/default/service.cpp
+index 0a4f7874a674d4c2a2e599f29622dda6a6ad10c3..21fa84d43e6e73d869aab555d7ad057106323253 100644
+--- a/camera/provider/2.4/default/service.cpp
++++ b/camera/provider/2.4/default/service.cpp
+@@ -25,6 +25,7 @@
+ #include <cutils/properties.h>
+ #include <hidl/LegacySupport.h>
+ #include <malloc.h>
++#include <signal.h>
+ 
+ using android::status_t;
+ using android::hardware::defaultLazyPassthroughServiceImplementation;
+@@ -39,6 +40,9 @@ const bool kLazyService = false;
+ 
+ int main()
+ {
++    // Like cameraserver: a dump reader (dumpsys) that closes its pipe early must cause
++    // EPIPE on write, not kill the provider process with SIGPIPE.
++    signal(SIGPIPE, SIG_IGN);
+     ALOGI("CameraProvider@2.4 legacy service is starting.");
+     // The camera HAL may communicate to other vendor components via
+     // /dev/vndbinder

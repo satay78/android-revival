@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 21:52:53 +0000
+Subject: [PATCH] r8: lmkd: ignore LMK_START_MONITORING with the in-kernel LMK
+
+
+LineageOS 23.2 taimen r8 build input (android16 lane, 2026-12-21).
+_port: taimen-fix/_port/r8/r8-a-lmkd-start-monitoring.patch sha256 5d5e159357cadbe595e528631750c30b7c7bdbbfafba3d3adca8874e7fcedb05
+
+Change-Id: Ie0c54acd2cda7d97f8534c6a1994394e6efa718f
+---
+ lmkd.cpp | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/lmkd.cpp b/lmkd.cpp
+index b2cc335835183eed6e983efd59589fe2a81fd2c3..7528d2915ebf4bda0248a9fbf425697834aac929 100644
+--- a/lmkd.cpp
++++ b/lmkd.cpp
+@@ -1589,6 +1589,18 @@ static void ctrl_command_handler(int dsock_idx) {
+         // Registration is needed only if it was skipped earlier.
+         if (monitors_initialized)
+             return;
++        // The in-kernel low memory killer does the kills and needs no PSI or vmpressure
++        // monitors. On kernels with neither PSI nor memcg v1 (e.g. 4.4) init_monitors()
++        // fails and lmkd would exit and be restarted. The success path sends no reply,
++        // so ignoring the request is what the caller expects.
++        if (use_inkernel_interface) {
++            static bool start_monitoring_ignored_logged = false;
++            if (!start_monitoring_ignored_logged) {
++                ALOGI("LMK_START_MONITORING ignored: in-kernel low memory killer interface in use");
++                start_monitoring_ignored_logged = true;
++            }
++            return;
++        }
+         if (!property_get_bool("sys.boot_completed", false)) {
+             ALOGE("LMK_START_MONITORING cannot be handled before boot completed");
+             return;

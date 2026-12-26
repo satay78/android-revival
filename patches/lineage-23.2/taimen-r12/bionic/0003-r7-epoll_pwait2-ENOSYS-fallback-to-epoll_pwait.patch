@@ -1,0 +1,57 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 17:54:19 +0000
+Subject: [PATCH 3/3] r7: epoll_pwait2 ENOSYS fallback to epoll_pwait
+
+
+Preserved locally from the taimen-fix view (android16 lane, 2026-12-21).
+_port: taimen-fix/_port/r7/r7-b-epoll-pwait2-enosys.patch sha256 948201c80a10a626ef17fe744574e2a4f32da94518e3eb76e2a2515a0c74fd05
+
+Change-Id: I10c51c424c45bdae7e6d49186a093355ec4223d2
+---
+ libc/bionic/sys_epoll.cpp | 25 ++++++++++++++++++++++++-
+ 1 file changed, 24 insertions(+), 1 deletion(-)
+
+diff --git a/libc/bionic/sys_epoll.cpp b/libc/bionic/sys_epoll.cpp
+index be97818da9dd1010dd46c0de1c9313bed30b14ec..ba8962a16e24679eef3842060220dd0e21276f34 100644
+--- a/libc/bionic/sys_epoll.cpp
++++ b/libc/bionic/sys_epoll.cpp
+@@ -27,6 +27,7 @@
+  */
+ 
+ #include <errno.h>
++#include <limits.h>
+ #include <sys/epoll.h>
+ 
+ #include "private/SigSetConverter.h"
+@@ -80,7 +81,29 @@ int epoll_pwait2_64(int fd, epoll_event* events, int max_events, const timespec*
+     kts_ptr = &kts;
+   }
+ #endif
+-  return __epoll_pwait2(fd, events, max_events, kts_ptr, ss, sizeof(*ss));
++  int saved_errno = errno;
++  int result = __epoll_pwait2(fd, events, max_events, kts_ptr, ss, sizeof(*ss));
++  if (result != -1 || errno != ENOSYS) return result;
++
++  // Kernels before 5.11 have no epoll_pwait2 (ENOSYS): fall back to epoll_pwait. Validate the
++  // timeout as the kernel would, then round it up to whole milliseconds (never wake early),
++  // clamped to INT_MAX. A null timeout blocks indefinitely (-1).
++  int timeout_ms = -1;
++  if (timeout != nullptr) {
++    if (timeout->tv_sec < 0 || timeout->tv_nsec < 0 || timeout->tv_nsec > 999999999) {
++      errno = EINVAL;
++      return -1;
++    }
++    if (timeout->tv_sec > INT_MAX / 1000) {
++      timeout_ms = INT_MAX;
++    } else {
++      long long ms = static_cast<long long>(timeout->tv_sec) * 1000 +
++                     (static_cast<long long>(timeout->tv_nsec) + 999999) / 1000000;
++      timeout_ms = ms > INT_MAX ? INT_MAX : static_cast<int>(ms);
++    }
++  }
++  errno = saved_errno;
++  return epoll_pwait64(fd, events, max_events, timeout_ms, ss);
+ }
+ 
+ int epoll_wait(int fd, struct epoll_event* events, int max_events, int timeout) {

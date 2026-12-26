@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 09:09:13 +0000
+Subject: [PATCH] r10: taimen: drop CarrierServices from the GMS-less image
+
+
+CarrierServices (com.google.android.ims, a presigned priv-app on /product)
+crashes twice per boot on this image: it observes
+com.google.android.gsf.gservices, which does not exist without Google apps,
+and dies in CarrierServicesContentProvider.onCreate. The app cannot run
+without GSF, so remove it from PRODUCT_PACKAGES in the generated vendor
+makefile. VoLTE and Wi-Fi calling (MMTEL) stay with the device ImsService
+org.codeaurora.ims. Keep the package if Google apps are ever added.
+
+Change-Id: I887b2bd97ab0e8240ebdb5bb7ab220fcd7f7deeb
+---
+ taimen-vendor.mk | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/taimen-vendor.mk b/taimen-vendor.mk
+index bbeb5c6834321436ac940fc34fc199e85929d602..bcecb0498182d2b205b6f184393d455d0b6de9cf 100644
+--- a/taimen-vendor.mk
++++ b/taimen-vendor.mk
+@@ -164,7 +164,6 @@ PRODUCT_PACKAGES += \
+     VZWAPNLib \
+     AmbientSensePrebuilt \
+     AppDirectedSMSService \
+-    CarrierServices \
+     CarrierSettings \
+     CarrierWifi \
+     ConnMO \
