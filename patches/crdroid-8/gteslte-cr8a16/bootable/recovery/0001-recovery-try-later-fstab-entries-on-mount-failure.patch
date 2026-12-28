@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 17:34:31 +0000
+Subject: [PATCH] recovery: try later fstab entries on mount failure
+
+Re-applied from the LineageOS 19.1 gteslte port. When the first fstab entry for a
+mount point fails to mount (for example f2fs over an ext4 partition), try every
+further entry with the same mount point in fstab order. Nothing is formatted.
+
+UNTESTED: built only; never booted on a tablet.
+---
+ recovery_utils/roots.cpp | 37 ++++++++++++++++++++++++++++++++++---
+ 1 file changed, 34 insertions(+), 3 deletions(-)
+
+diff --git a/recovery_utils/roots.cpp b/recovery_utils/roots.cpp
+index 21be013..3141d80 100644
+--- a/recovery_utils/roots.cpp
++++ b/recovery_utils/roots.cpp
+@@ -130,14 +130,45 @@ Volume* volume_for_mount_point(const std::string& mount_point) {
+   return android::fs_mgr::GetEntryForMountPoint(&fstab, mount_point);
+ }
+ 
+-// Mount the volume specified by path at the given mount_point.
++// Mount the volume specified by path at the given mount_point (the entry's own mount point when
++// empty). EnsurePathMounted() only tries the first fstab entry for a mount point; when that
++// fails (for example an f2fs entry over an ext4 partition), try every further entry with the
++// same mount point, in fstab order, before failing. Nothing is formatted here.
++static bool ensure_path_mounted_any_entry(const std::string& path, const std::string& mount_point) {
++  if (android::fs_mgr::EnsurePathMounted(&fstab, path, mount_point)) {
++    return true;
++  }
++  const FstabEntry* first = android::fs_mgr::GetEntryForPath(&fstab, path);
++  if (first == nullptr) {
++    return false;
++  }
++  bool past_first = false;
++  for (const FstabEntry& entry : fstab) {
++    if (&entry == first) {
++      past_first = true;
++      continue;
++    }
++    if (!past_first || entry.mount_point != first->mount_point) {
++      continue;
++    }
++    LOG(INFO) << "fstab fallback: trying next entry for " << entry.mount_point << " ("
++              << entry.fs_type << " on " << entry.blk_device << ")";
++    Fstab single{ entry };
++    if (android::fs_mgr::EnsurePathMounted(&single, path, mount_point)) {
++      LOG(INFO) << "fstab fallback: mounted " << entry.mount_point << " as " << entry.fs_type;
++      return true;
++    }
++  }
++  return false;
++}
++
+ int ensure_path_mounted_at(const std::string& path, const std::string& mount_point) {
+-  return android::fs_mgr::EnsurePathMounted(&fstab, path, mount_point) ? 0 : -1;
++  return ensure_path_mounted_any_entry(path, mount_point) ? 0 : -1;
+ }
+ 
+ int ensure_path_mounted(const std::string& path) {
+   // Mount at the default mount point.
+-  return android::fs_mgr::EnsurePathMounted(&fstab, path) ? 0 : -1;
++  return ensure_path_mounted_any_entry(path, "") ? 0 : -1;
+ }
+ 
+ int ensure_path_unmounted(const std::string& path) {

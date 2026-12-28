@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 02:57:03 +0000
+Subject: [PATCH 12/12] crdroid: enable ADB authentication on every build
+ variant
+
+config/common.mk set ro.adb.secure=0 for every variant but user, so a
+userdebug build accepted any adb host. Set ro.adb.secure=1 for every
+variant: the build holds no preauthorized key and the host has to
+authorize itself on the tablet.
+
+UNTESTED: built only; not booted on a tablet.
+---
+ config/common.mk | 7 +------
+ 1 file changed, 1 insertion(+), 6 deletions(-)
+
+diff --git a/config/common.mk b/config/common.mk
+index 1330c5d..11cdb0e 100644
+--- a/config/common.mk
++++ b/config/common.mk
+@@ -16,13 +16,8 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
+     ro.com.google.clientidbase=$(PRODUCT_GMS_CLIENTID_BASE)
+ endif
+ 
+-ifneq ($(TARGET_BUILD_VARIANT),user)
+-# Disable ADB authentication
+-PRODUCT_SYSTEM_DEFAULT_PROPERTIES += ro.adb.secure=0
+-else
+-# Enable ADB authentication
++# Enable ADB authentication on every build variant
+ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += ro.adb.secure=1
+-endif
+ 
+ ifneq ($(TARGET_BUILD_VARIANT),eng)
+ # Disable extra StrictMode features on all non-engineering builds

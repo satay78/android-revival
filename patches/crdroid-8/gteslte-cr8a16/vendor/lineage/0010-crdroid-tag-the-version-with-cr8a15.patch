@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Fri, 25 Dec 2026 23:44:24 +0000
+Subject: [PATCH 10/12] crdroid: tag the version with cr8a15
+
+Owner build-naming rule: the in-ROM version carries the round tag.
+cr8a15 is cr8a14 plus the Wi-Fi scheduled scan fix (kernel P2a-P2e and
+the Wi-Fi overlay bool) and the 640x480-only front camera video.
+
+UNTESTED: built only; not booted on a tablet.
+---
+ config/version.mk | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/config/version.mk b/config/version.mk
+index 8254920..5babdf4 100644
+--- a/config/version.mk
++++ b/config/version.mk
+@@ -2,7 +2,7 @@ PRODUCT_VERSION_MAJOR = 12
+ PRODUCT_VERSION_MINOR = 1
+ 
+ # Increase CR Version with each major release.
+-CR_VERSION := 8.20-cr8a14
++CR_VERSION := 8.20-cr8a15
+ 
+ # Internal version
+ ifeq ($(WITH_GMS),true)

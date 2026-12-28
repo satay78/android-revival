@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 23:29:41 +0000
+Subject: [PATCH 1/2] libhwc1: skip non-gralloc handles when restoring source
+ crops
+
+On a Galaxy Tab E (gteslte, LineageOS 20) the composer service dies
+with SIGSEGV, fault address 0x28, in ExynosDisplay::set() on every
+framework restart (2 of 2). The pc is ExynosDisplay.cpp:538, in the
+"Restore source crop" loop. private_handle_t::dynamicCast() returns
+NULL when validate() rejects the handle, and handle->format (offset
+40) is then read through it. The handle itself was not NULL.
+
+Check the cast result and leave such a layer's source crop alone. A
+layer without a valid gralloc handle is not one of the
+YCbCr_420_SP_M_PRIV layers whose crops were saved.
+
+Ported from LineageOS 20 round 12f (ec93a944).
+
+UNTESTED: built only; not booted on a tablet.
+---
+ base/libhwc1/libvppdisplay/ExynosDisplay.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/base/libhwc1/libvppdisplay/ExynosDisplay.cpp b/base/libhwc1/libvppdisplay/ExynosDisplay.cpp
+index 45148a6..d8c82ee 100644
+--- a/base/libhwc1/libvppdisplay/ExynosDisplay.cpp
++++ b/base/libhwc1/libvppdisplay/ExynosDisplay.cpp
+@@ -535,7 +535,7 @@ int ExynosDisplay::set(hwc_display_contents_1_t *contents)
+         hwc_layer_1_t &layer = contents->hwLayers[i];
+         if (layer.handle) {
+             private_handle_t *handle = private_handle_t::dynamicCast(layer.handle);
+-            if (handle->format == HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_PRIV
++            if (handle && handle->format == HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_PRIV
+                     && rectCount < mOriginFrect.size())
+                 layer.sourceCropf = mOriginFrect[rectCount++];
+         }

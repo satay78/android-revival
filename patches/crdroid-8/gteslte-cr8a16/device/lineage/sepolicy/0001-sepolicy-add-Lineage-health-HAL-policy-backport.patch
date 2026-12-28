@@ -1,0 +1,103 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 18:30:43 +0000
+Subject: [PATCH 1/2] sepolicy: add Lineage health HAL policy (backport)
+
+The universal3475 common tree ships vendor.lineage.health-service.default and a
+hal_lineage_health_default.te, as on LineageOS 19.1. crDroid 8 device/lineage/sepolicy
+lacks the type, so the recovery policy compile stops with an unknown type.
+Backport the HAL attribute, the HAL binder and service rules, the service type
+and context, the default domain, its file context and the system_server client
+rule from LineageOS 19.1 device/lineage/sepolicy, unchanged.
+
+UNTESTED: built only; never booted on a tablet.
+---
+ common/dynamic/hal_lineage_health.te        | 5 +++++
+ common/dynamic/service.te                   | 1 +
+ common/dynamic/service_contexts             | 1 +
+ common/private/system_server.te             | 1 +
+ common/public/attributes                    | 1 +
+ common/vendor/file_contexts                 | 3 +++
+ common/vendor/hal_lineage_health_default.te | 7 +++++++
+ 7 files changed, 19 insertions(+)
+ create mode 100644 common/dynamic/hal_lineage_health.te
+ create mode 100644 common/dynamic/service.te
+ create mode 100644 common/dynamic/service_contexts
+ create mode 100644 common/vendor/hal_lineage_health_default.te
+
+diff --git a/common/dynamic/hal_lineage_health.te b/common/dynamic/hal_lineage_health.te
+new file mode 100644
+index 0000000..3ba6b68
+--- /dev/null
++++ b/common/dynamic/hal_lineage_health.te
+@@ -0,0 +1,5 @@
++# HwBinder IPC from client to server
++binder_call(hal_lineage_health_client, hal_lineage_health_server)
++
++add_service(hal_lineage_health_server, hal_lineage_health_service)
++allow hal_lineage_health_client hal_lineage_health_service:service_manager find;
+diff --git a/common/dynamic/service.te b/common/dynamic/service.te
+new file mode 100644
+index 0000000..1016a18
+--- /dev/null
++++ b/common/dynamic/service.te
+@@ -0,0 +1 @@
++type hal_lineage_health_service, vendor_service, hal_service_type, service_manager_type;
+diff --git a/common/dynamic/service_contexts b/common/dynamic/service_contexts
+new file mode 100644
+index 0000000..9d0d2a6
+--- /dev/null
++++ b/common/dynamic/service_contexts
+@@ -0,0 +1 @@
++vendor.lineage.health.IChargingControl/default        u:object_r:hal_lineage_health_service:s0
+diff --git a/common/private/system_server.te b/common/private/system_server.te
+index e2b3c2d..f397cc6 100644
+--- a/common/private/system_server.te
++++ b/common/private/system_server.te
+@@ -6,6 +6,7 @@ allow system_server app_zygote:process getpgid;
+ 
+ # Use HALs
+ hal_client_domain(system_server, hal_lineage_fastcharge)
++hal_client_domain(system_server, hal_lineage_health)
+ hal_client_domain(system_server, hal_lineage_livedisplay)
+ hal_client_domain(system_server, hal_lineage_touch)
+ hal_client_domain(system_server, hal_lineage_trust)
+diff --git a/common/public/attributes b/common/public/attributes
+index 76a373d..8a98193 100644
+--- a/common/public/attributes
++++ b/common/public/attributes
+@@ -1,6 +1,7 @@
+ # HALs
+ hal_attribute_lineage(lineage_camera_motor)
+ hal_attribute_lineage(lineage_fastcharge)
++hal_attribute_lineage(lineage_health)
+ hal_attribute_lineage(lineage_livedisplay)
+ hal_attribute_lineage(lineage_touch)
+ hal_attribute_lineage(lineage_trust)
+diff --git a/common/vendor/file_contexts b/common/vendor/file_contexts
+index 0565b00..fd4174d 100644
+--- a/common/vendor/file_contexts
++++ b/common/vendor/file_contexts
+@@ -4,6 +4,9 @@
+ # GNSS HAL
+ /(vendor|system/vendor)/bin/hw/android\.hardware\.gnss@1\.0-service\.legacy u:object_r:hal_gnss_default_exec:s0
+ 
++# Health HAL
++/(vendor|system/vendor)/bin/hw/vendor\.lineage\.health-service\.default u:object_r:hal_lineage_health_default_exec:s0
++
+ # Light HAL
+ /(vendor|system/vendor)/bin/hw/android\.hardware\.light@2\.0-service\.aw2013 u:object_r:hal_light_default_exec:s0
+ 
+diff --git a/common/vendor/hal_lineage_health_default.te b/common/vendor/hal_lineage_health_default.te
+new file mode 100644
+index 0000000..243a1ac
+--- /dev/null
++++ b/common/vendor/hal_lineage_health_default.te
+@@ -0,0 +1,7 @@
++type hal_lineage_health_default, domain;
++hal_server_domain(hal_lineage_health_default, hal_lineage_health)
++
++type hal_lineage_health_default_exec, exec_type, vendor_file_type, file_type;
++init_daemon_domain(hal_lineage_health_default)
++
++binder_call(hal_lineage_health_default, servicemanager);

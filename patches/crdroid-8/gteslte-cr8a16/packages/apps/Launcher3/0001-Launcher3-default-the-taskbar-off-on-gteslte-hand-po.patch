@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 17:36:20 +0000
+Subject: [PATCH] Launcher3: default the taskbar off on gteslte (hand-ported)
+
+Hand-ported from the LineageOS 19.1 Trebuchet change: ENABLE_TASKBAR defaults to
+false when Build.DEVICE is gteslte, so the 8-inch tablet keeps the normal
+hotseat and navigation bar. The Trebuchet patch does not apply to crDroid
+Launcher3 (different context); the edit itself is the same.
+
+UNTESTED: built only; never booted on a tablet.
+---
+ src/com/android/launcher3/config/FeatureFlags.java | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/com/android/launcher3/config/FeatureFlags.java b/src/com/android/launcher3/config/FeatureFlags.java
+index 12f4a96..14ac081 100644
+--- a/src/com/android/launcher3/config/FeatureFlags.java
++++ b/src/com/android/launcher3/config/FeatureFlags.java
+@@ -18,6 +18,7 @@ package com.android.launcher3.config;
+ 
+ import android.content.Context;
+ 
++import android.os.Build;
+ import com.android.launcher3.BuildConfig;
+ import com.android.launcher3.Utilities;
+ import com.android.launcher3.uioverrides.DeviceFlag;
+@@ -188,7 +189,8 @@ public final class FeatureFlags {
+             + "predictions to be updated while they are visible to the user.");
+ 
+     public static final BooleanFlag ENABLE_TASKBAR = getDebugFlag(
+-            "ENABLE_TASKBAR", true, "Allows a system Taskbar to be shown on larger devices.");
++            "ENABLE_TASKBAR", !"gteslte".equals(Build.DEVICE),
++            "Allows a system Taskbar to be shown on larger devices.");
+ 
+     public static final BooleanFlag ENABLE_TASKBAR_EDU = getDebugFlag("ENABLE_TASKBAR_EDU", false,
+             "Enables showing taskbar education the first time an app is opened.");

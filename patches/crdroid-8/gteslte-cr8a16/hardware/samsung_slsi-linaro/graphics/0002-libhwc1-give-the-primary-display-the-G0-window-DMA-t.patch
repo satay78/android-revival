@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 02:43:27 +0000
+Subject: [PATCH 2/2] libhwc1: give the primary display the G0 window DMA too
+
+ExynosOverlayDisplay offers only IDMA_G1 for direct layers, so on the
+3475 (three DECON windows: G0, G1 and G2, G2 being the secure/video
+channel) at most one non-video layer besides the framebuffer target
+leaves GPU composition. A Galaxy Tab E HWC dump shows the framebuffer
+on G1, one layer on G2, and the middle window unused.
+
+Add IDMA_G0 ahead of IDMA_G1, as other trees of this HWC source do
+(samsungexynos3475/android_hardware_samsung_slsi_exynos lineage-19.1;
+samsungexynos7420 android_hardware_samsung_slsi-linaro_graphics
+110d57c007). In this tree's 3475 display module only G2 is reserved
+(secure and video layers); the kernel uses G0 only for the bootloader
+framebuffer at hand-over.
+
+19.1 builds the same ExynosOverlayDisplay.cpp (identical to LineageOS 20's before this change) and the same exynos3475 display module, which reserves only G2.
+
+(cherry picked from lineage20 hardware/samsung_slsi-linaro/graphics commit dea20e6deb55)
+
+Ported to crDroid 8 from the lineage19 r18 commit ae57f10f2387.
+
+UNTESTED: built only; not booted on a tablet.
+---
+ base/libhwc1/libvppdisplay/ExynosOverlayDisplay.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/base/libhwc1/libvppdisplay/ExynosOverlayDisplay.cpp b/base/libhwc1/libvppdisplay/ExynosOverlayDisplay.cpp
+index a179b32..8502776 100644
+--- a/base/libhwc1/libvppdisplay/ExynosOverlayDisplay.cpp
++++ b/base/libhwc1/libvppdisplay/ExynosOverlayDisplay.cpp
+@@ -13,12 +13,14 @@ ExynosOverlayDisplay::ExynosOverlayDisplay(int __unused numMPPs, struct exynos5_
+     :   ExynosDisplay(EXYNOS_PRIMARY_DISPLAY, pdev)
+ {
+     this->mHwc = pdev;
++    mInternalDMAs.add(IDMA_G0);
+     mInternalDMAs.add(IDMA_G1);
+ }
+ 
+ void ExynosOverlayDisplay::doPreProcessing(hwc_display_contents_1_t* contents)
+ {
+     mInternalDMAs.clear();
++    mInternalDMAs.add(IDMA_G0);
+     mInternalDMAs.add(IDMA_G1);
+     ExynosDisplay::doPreProcessing(contents);
+ }

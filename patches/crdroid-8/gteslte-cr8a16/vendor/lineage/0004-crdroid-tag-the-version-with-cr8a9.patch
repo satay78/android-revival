@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 10:16:07 +0000
+Subject: [PATCH 04/12] crdroid: tag the version with cr8a9
+
+Owner build-naming rule: the in-ROM version carries the round tag. cr8a9 is
+cr8a8 plus vendor.rild.libpath, libprotobuf-cpp-fl26 and the libsec-ril
+shims (libcutils_shim, libsecril_shim).
+
+UNTESTED: built only; not booted on a tablet
+---
+ config/version.mk | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/config/version.mk b/config/version.mk
+index 5155c25..1441cd6 100644
+--- a/config/version.mk
++++ b/config/version.mk
+@@ -2,7 +2,7 @@ PRODUCT_VERSION_MAJOR = 12
+ PRODUCT_VERSION_MINOR = 1
+ 
+ # Increase CR Version with each major release.
+-CR_VERSION := 8.20-cr8a8
++CR_VERSION := 8.20-cr8a9
+ 
+ # Internal version
+ ifeq ($(WITH_GMS),true)

@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 18:46:14 +0000
+Subject: [PATCH 2/2] sepolicy: drop hal_service_type from the health HAL
+ service type
+
+crDroid 8 system/sepolicy does not declare the hal_service_type attribute that
+LineageOS 19.1 has, so the policy compile stops. Declare
+hal_lineage_health_service as vendor_service and service_manager_type, the same
+shape crDroid uses for its own HAL services (public/service.te).
+
+UNTESTED: built only; never booted on a tablet.
+---
+ common/dynamic/service.te | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/common/dynamic/service.te b/common/dynamic/service.te
+index 1016a18..a806127 100644
+--- a/common/dynamic/service.te
++++ b/common/dynamic/service.te
+@@ -1 +1 @@
+-type hal_lineage_health_service, vendor_service, hal_service_type, service_manager_type;
++type hal_lineage_health_service, vendor_service, service_manager_type;
