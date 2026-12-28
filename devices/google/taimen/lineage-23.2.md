@@ -1,15 +1,15 @@
-# LineageOS 23.2 r12: Google Pixel 2 XL (`taimen`)
+# LineageOS 23.2 r13: Google Pixel 2 XL (`taimen`)
 
-This is a build-only recipe. It does not unlock, wipe, flash, sign, or test a phone. Read the [Android 16 overview](../../android-16.md) and [Android Revival guide](../../../README.md) first. It consumes the pinned manifest [`taimen-r12-pinned.xml`](../../../manifests/lineage-23.2/taimen-r12-pinned.xml), the one-row-per-patch [`taimen-r12-series.tsv`](../../../manifests/lineage-23.2/taimen-r12-series.tsv), the text patches under `patches/lineage-23.2/taimen-r12/`, and [`tools/verify.py`](../../../tools/verify.py).
+This is a build-only recipe. It does not unlock, wipe, flash, sign, or test a phone. Read the [Android 16 overview](../../android-16.md) and [Android Revival guide](../../../README.md) first. It consumes the pinned manifest [`taimen-r13-pinned.xml`](../../../manifests/lineage-23.2/taimen-r13-pinned.xml), the one-row-per-patch [`taimen-r12-series.tsv`](../../../manifests/lineage-23.2/taimen-r12-series.tsv), the text patches under `patches/lineage-23.2/taimen-r12/`, and [`tools/verify.py`](../../../tools/verify.py).
 
 ## Evidence boundary
 
-This recipe rebuilds the unofficial LineageOS 23.2 r12 release candidate for taimen from public source. It is unsigned and key-free. A successful build is not evidence of booting, hardware support, signing, or release readiness; device results belong to the release notes of the build that was tested, not to this recipe.
+This recipe rebuilds the unofficial LineageOS 23.2 r13 release candidate for taimen from public source. It is unsigned and key-free. A successful build is not evidence of booting, hardware support, signing, or release readiness; device results belong to the release notes of the build that was tested, not to this recipe.
 
 The source set has three parts:
 
-- Three satay78 forks, each pinned by full commit SHA as the manifest `revision`, with the build tag `lineage-23.2-taimen-r12` as `upstream`:
-  - `device/google/taimen` `46791006a0c38190de3addeb661caccbbdd30297`
+- Three satay78 forks, each pinned by full commit SHA as the manifest `revision`, with the build tag `lineage-23.2-taimen-r13` as `upstream`:
+  - `device/google/taimen` `d739f5cbf09845be3b754f4625077cd058943ce4`
   - `device/google/wahoo` `53189b21e5f4956ac7832e734cb0a6c82ccc63b0`
   - `kernel/google/wahoo` `8eab3ae101e523b54b8558092ef17f32a4a331d9`
 - Two marlin trees that taimen builds against, pinned to public satay78 commits (no tag): `device/google/marlin` `76566228e1a21d20a868941c26c6aafdbea2dd33` and `kernel/google/marlin` `9d2dbf76635ba8fa44e8838b700da08887251bdd`.
@@ -23,11 +23,11 @@ Use a Linux x86_64 host with the LineageOS build prerequisites, `repo`, Git, Git
 
 The manifest, series and patches are authoritative at the reviewed commit. Do not hand-edit them while running this recipe. `tools/verify.py` derives project coverage and expected URLs from the XML and checks the series header, patch order, patch SHA-256, source-commit fields and expected trees, the three fork pins and the two marlin pins.
 
-The build identity is the release candidate's: `TARGET_UNOFFICIAL_BUILD_ID=satay78`, build number `satay78.<yyyymmdd>`, build user and host `satay78`, kernel banner `satay78@satay78`, and `BUILD_DATETIME=1798188701` (2026-12-25T08:51:41Z). `ro.bpf.kver_override=4.9.0` and `PRODUCT_ENABLE_UFFD_GC := false` come from `device/google/wahoo`; `WITH_AVB := true` and `persist.sys.usb.config=mtp,adb` come from `device/google/taimen`. Do not add `vendor/extra`, `PRODUCT_ADB_KEYS`, an adb key, `ANDROID_ADB_KEYS`, `ADB_VENDOR_KEYS`, `WITH_AVB` or an AVB key in the environment, or credentials.
+The build identity is the release candidate's: `TARGET_UNOFFICIAL_BUILD_ID=satay78`, build number `satay78.<yyyymmdd>`, build user and host `satay78`, kernel banner `satay78@satay78`, and `BUILD_DATETIME=1798393996` (2026-12-27T17:53:16Z). `ro.bpf.kver_override=4.9.0` and `PRODUCT_ENABLE_UFFD_GC := false` come from `device/google/wahoo`; `WITH_AVB := true` and `persist.sys.usb.config=adb` come from `device/google/taimen`. Do not add `vendor/extra`, `PRODUCT_ADB_KEYS`, an adb key, `ANDROID_ADB_KEYS`, `ADB_VENDOR_KEYS`, `WITH_AVB` or an AVB key in the environment, or credentials.
 
 The kernel is Linux 4.4.302. `scripts/setlocalversion` adds no suffix only when an annotated tag sits at the kernel HEAD, so §3 fetches the build tag into the kernel project; without it the kernel release reads `4.4.302-g8eab3ae101e5` and differs from the release candidate.
 
-The release candidate was built with the workspace at `/home/ubuntu/android/taimen-r12-relcand` and `OUT_DIR=out-rel-candidate`. Absolute paths reach kernel strings and build IDs, so a byte comparison with that build needs the same workspace path and `OUT_DIR`.
+The release candidate was built with the workspace at `/mnt/build-scratch/taimen-r13-relcand` and `OUT_DIR=out-rel-candidate`. Absolute paths reach kernel strings and build IDs, so a byte comparison with that build needs the same workspace path and `OUT_DIR`.
 
 ## 1. Bootstrap a fresh public tree
 
@@ -37,7 +37,7 @@ Run §§1–4 in one noninteractive Bash shell. Start §1 from this repository's
 set -euo pipefail
 export GIT_TERMINAL_PROMPT=0
 export REVIVAL_ROOT="$(pwd -P)"
-export MANIFEST="$REVIVAL_ROOT/manifests/lineage-23.2/taimen-r12-pinned.xml"
+export MANIFEST="$REVIVAL_ROOT/manifests/lineage-23.2/taimen-r13-pinned.xml"
 export SERIES="$REVIVAL_ROOT/manifests/lineage-23.2/taimen-r12-series.tsv"
 export PATCH_ROOT="$REVIVAL_ROOT/patches/lineage-23.2/taimen-r12"
 export WORKSPACE="${WORKSPACE:?Set WORKSPACE to a new absent absolute directory}"
@@ -63,8 +63,8 @@ cd "$WORKSPACE"
 
 repo init -u 'https://github.com/LineageOS/android.git' \
   -b 'lineage-23.2' --depth=1 --git-lfs --no-clone-bundle
-cp "$MANIFEST" .repo/manifests/taimen-r12-pinned.xml
-repo init -m taimen-r12-pinned.xml
+cp "$MANIFEST" .repo/manifests/taimen-r13-pinned.xml
+repo init -m taimen-r13-pinned.xml
 repo sync -c --no-tags --no-clone-bundle -j8
 
 if [ -L .repo/local_manifests ]; then
@@ -97,7 +97,7 @@ The final `git write-tree` value in each patched project is the applied-tree che
 ```bash
 set -euo pipefail
 cd "$WORKSPACE"
-KTAG=lineage-23.2-taimen-r12
+KTAG=lineage-23.2-taimen-r13
 KSHA=8eab3ae101e523b54b8558092ef17f32a4a331d9
 git -C kernel/google/wahoo fetch --no-tags https://github.com/satay78/android_kernel_google_wahoo.git \
   "refs/tags/$KTAG:refs/tags/$KTAG"
@@ -134,7 +134,7 @@ if [ -e vendor/extra ] || [ -L vendor/extra ]; then
   printf 'refusing vendor/extra\n' >&2
   exit 1
 fi
-BDT=1798188701
+BDT=1798393996
 export OUT_DIR=out-rel-candidate
 if [ -e "$OUT_DIR" ] || [ -L "$OUT_DIR" ]; then
   printf 'refusing non-fresh OUT_DIR\n' >&2
@@ -168,8 +168,8 @@ if grep -qE '(^|[[:space:]])--flags([[:space:]=]|$)' <<<"$(var BOARD_AVB_MAKE_VB
   exit 1
 fi
 usb="$(for v in PRODUCT_PRODUCT_PROPERTIES PRODUCT_SYSTEM_EXT_PROPERTIES PRODUCT_SYSTEM_PROPERTIES PRODUCT_VENDOR_PROPERTIES PRODUCT_PROPERTY_OVERRIDES; do var "$v"; echo; done | tr ' ' '\n' | grep '^persist\.sys\.usb\.config=' || true)"
-if [ "$usb" != persist.sys.usb.config=mtp,adb ]; then
-  printf 'persist.sys.usb.config must be set once, to mtp,adb\n' >&2
+if [ "$usb" != persist.sys.usb.config=adb ]; then
+  printf 'persist.sys.usb.config must be set once, to adb\n' >&2
   exit 1
 fi
 if [ "$(var TARGET_KERNEL_ADDITIONAL_FLAGS | tr -s ' ')" != "$(printf '%s' "$TARGET_KERNEL_ADDITIONAL_FLAGS" | tr -s ' ')" ]; then

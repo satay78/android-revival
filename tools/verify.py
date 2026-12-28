@@ -47,13 +47,14 @@ TAIMEN_OUTPUT_LINKS = {
     ),
 }
 SERIES_HEADER = ["project_path", "upstream_url", "base_sha", "source_commit", "patch", "sha256", "expected_tree"]
-TAIMEN_ROUND = "taimen-r12"
+TAIMEN_ROUND = "taimen-r12"  # series and patches: unchanged since r12
+TAIMEN_MANIFEST_ROUND = "taimen-r13"
 TAIMEN_PATCHES = 21
 TAIMEN_PATCHED_PROJECTS = 18
-TAIMEN_TAG = "refs/tags/lineage-23.2-taimen-r12"
+TAIMEN_TAG = "refs/tags/lineage-23.2-taimen-r13"
 # The three satay78 forks: pinned by full commit SHA (manifest revision); the build tag is upstream= only.
 TAIMEN_TAGGED = {
-    "device/google/taimen": ("https://github.com/satay78/android_device_google_taimen", "46791006a0c38190de3addeb661caccbbdd30297"),
+    "device/google/taimen": ("https://github.com/satay78/android_device_google_taimen", "d739f5cbf09845be3b754f4625077cd058943ce4"),
     "device/google/wahoo": ("https://github.com/satay78/android_device_google_wahoo", "53189b21e5f4956ac7832e734cb0a6c82ccc63b0"),
     "kernel/google/wahoo": ("https://github.com/satay78/android_kernel_google_wahoo", "8eab3ae101e523b54b8558092ef17f32a4a331d9"),
 }
@@ -193,7 +194,7 @@ def validate_consumed_remotes(manifest: Manifest) -> None:
 
 
 def taimen_inputs(root: pathlib.Path) -> dict[str, object]:
-    manifest_path = root / f"manifests/lineage-23.2/{TAIMEN_ROUND}-pinned.xml"
+    manifest_path = root / f"manifests/lineage-23.2/{TAIMEN_MANIFEST_ROUND}-pinned.xml"
     series_path = root / f"manifests/lineage-23.2/{TAIMEN_ROUND}-series.tsv"
     patch_root = root / f"patches/lineage-23.2/{TAIMEN_ROUND}"
     manifest = parse_manifest(manifest_path)
