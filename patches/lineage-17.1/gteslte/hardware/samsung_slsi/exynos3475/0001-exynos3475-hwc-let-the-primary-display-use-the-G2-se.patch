@@ -1,0 +1,14 @@
+diff --git a/libhwcmodule/ExynosHWCModule.h b/libhwcmodule/ExynosHWCModule.h
+index c93c50b..2b9469d 100644
+--- a/libhwcmodule/ExynosHWCModule.h
++++ b/libhwcmodule/ExynosHWCModule.h
+@@ -43,9 +43,6 @@
+ /* Max number windows available in Exynos7570 is 3. */
+ #define NUM_AVAILABLE_HW_WINDOWS	3
+ 
+-/* Disable Secure DMA registers */
+-#define DISABLE_IDMA_SECURE
+-
+ #ifdef FIMD_BW_OVERLAP_CHECK
+ const size_t MAX_NUM_FIMD_DMA_CH = 3;
+ const uint32_t FIMD_DMA_CH_IDX[] = {0, 1, 2};

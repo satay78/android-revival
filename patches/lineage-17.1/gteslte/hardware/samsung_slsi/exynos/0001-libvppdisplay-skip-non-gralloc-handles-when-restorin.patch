@@ -1,0 +1,13 @@
+diff --git a/libvppdisplay/ExynosDisplay.cpp b/libvppdisplay/ExynosDisplay.cpp
+index 84b39ea..44efce7 100644
+--- a/libvppdisplay/ExynosDisplay.cpp
++++ b/libvppdisplay/ExynosDisplay.cpp
+@@ -461,7 +461,7 @@ int ExynosDisplay::set(hwc_display_contents_1_t *contents)
+         hwc_layer_1_t &layer = contents->hwLayers[i];
+         if (layer.handle) {
+             private_handle_t *handle = private_handle_t::dynamicCast(layer.handle);
+-            if (handle->format == HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_PRIV
++            if (handle && handle->format == HAL_PIXEL_FORMAT_EXYNOS_YCbCr_420_SP_M_PRIV
+                     && rectCount < mOriginFrect.size())
+                 layer.sourceCropf = mOriginFrect[rectCount++];
+         }

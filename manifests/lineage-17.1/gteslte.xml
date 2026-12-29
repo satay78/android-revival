@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
     <!-- SM-T377W public source overlay for LineageOS 17.1; metadata only, no blobs. Mms and ManagedProvisioning remain platform projects. -->
-    <project remote="github" name="satay78/android_device_samsung_gteslte" revision="c4ec85a3cf530254ab6860ae09c55c9c41031049" path="device/samsung/gteslte" upstream="refs/tags/lineage-17.1-gteslte-r1-clean" />
-    <project remote="github" name="satay78/android_device_samsung_universal3475-common" revision="0a911abc707e278b936356dd22ee57fea2fd0ec6" path="device/samsung/universal3475-common" upstream="refs/tags/lineage-17.1-gteslte-r1-clean" />
-    <project remote="github" name="satay78/android_kernel_samsung_exynos3475" revision="db193be0c00c27a37d96e2f7063214ba8b5ee9cd" path="kernel/samsung/exynos3475" upstream="refs/tags/lineage-17.1-gteslte-r1-clean">
+    <project remote="github" name="satay78/android_device_samsung_gteslte" revision="77f98fc4be66fbefec35f030b1916e769ee24c41" path="device/samsung/gteslte" upstream="refs/tags/lineage-17.1-gteslte-satay78-20261225" />
+    <project remote="github" name="satay78/android_device_samsung_universal3475-common" revision="ec9e7a3d1e0a28e43cedb54fbeecd24a42865dd1" path="device/samsung/universal3475-common" upstream="refs/tags/lineage-17.1-gteslte-satay78-20261225" />
+    <project remote="github" name="satay78/android_kernel_samsung_exynos3475" revision="aebae461d8bd1c3c030fef6e10499e3cad4af0ef" path="kernel/samsung/exynos3475" upstream="refs/tags/lineage-17.1-gteslte-satay78-20261225">
         <linkfile src="." dest="kernel/samsung/universal3475" />
     </project>
     <project remote="github" name="Exynos3475/android_vendor_samsung" revision="12a1fb3e1fb16099f1382b64227de2114daefa36" path="vendor/samsung" upstream="refs/heads/lineage-17.1" />
