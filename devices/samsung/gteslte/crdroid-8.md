@@ -6,7 +6,7 @@ This is a build-only recipe for the Samsung Galaxy Tab E 8.0 LTE SM-T377W. It re
 
 It consumes four recorded inputs and one tool:
 
-- the pinned manifest [`gteslte-cr8a16-pinned.xml`](../../../manifests/crdroid-8/gteslte-cr8a16-pinned.xml) (SHA-256 `239fa781a23a9ec38d976e2ea57ff1fbe46477d7e9ab76bba38737aba054a234`);
+- the pinned manifest [`gteslte-cr8a16-pinned.xml`](../../../manifests/crdroid-8/gteslte-cr8a16-pinned.xml) (SHA-256 `7510cc22273a9ab490c5abbeda4d4c8f25bd99c455656bd3c58c506f44665ef8`);
 - the series [`gteslte-cr8a16-series.tsv`](../../../manifests/crdroid-8/gteslte-cr8a16-series.tsv) (SHA-256 `077d12d94728f8d19dbc569fdaeb0c9b700021583f5faefda15c0e2f848a0653`), one row per patch, with the text patches under `patches/crdroid-8/gteslte-cr8a16/`;
 - the vendor tree listing [`gteslte-cr8a16-vendor-tree.tsv`](../../../manifests/crdroid-8/gteslte-cr8a16-vendor-tree.tsv) (SHA-256 `f88dce681edbc7d6f40af115b4faaa632644ecb700fd74af5d2d8dfd177f2e07`): path, mode, size and SHA-256 of all 87 files of the assembled `vendor/samsung/gteslte`;
 - [`tools/verify.py`](../../../tools/verify.py), mode `gteslte-crdroid8`.
@@ -18,15 +18,16 @@ It consumes four recorded inputs and one tool:
 - Plan about 2.5 hours of wall clock at `-j8` with the compiler cache off (the earlier build measured sync 31 min, tree work 11 min, build 94 min, package 2 min on one host; this host class is not otherwise recorded). The build date is taken once at build start and must stay on one UTC day to the end of the build, so the build block refuses to start with less than 150 minutes left before UTC midnight.
 - Before syncing, confirm that you are separately licensed and authorized to obtain and use the Samsung proprietary files this device needs. The repository records the source set and names 13 files by path, size and SHA-256; it does not carry them and does not grant a license to them. You supply those 13 files yourself in `PRIVATE_INPUT_DIR`. Do not add ADB keys, private repositories, credentials or private paths to this checkout.
 - This guide deliberately has no install or flash steps.
+- Release builds ship with USB debugging off (`persist.sys.usb.config=mtp`); ADB stays off until the user turns it on in the device settings.
 
 ## Evidence boundary
 
 The source set has five parts:
 
-- **Three satay78 forks**, each pinned by full commit SHA as the manifest `revision`, with the build tag `crdroid-8-cr8a16` as `upstream`:
+- **Three satay78 forks**, each pinned by full commit SHA as the manifest `revision`, with the build tag `crdroid-8-cr8a17` as `upstream`:
   - `kernel/samsung/universal3475` `350b87f36dea10dd20c905bfe094c319c9e47b4b`
-  - `device/samsung/gteslte` `37826f72aba04892fe7b52e2c41ccc2dd04f8c92`
-  - `device/samsung/universal3475-common` `04070aa0d419ad8f7db1fc8f75d62689e86cdc71`
+  - `device/samsung/gteslte` `02d719efd191a5e669db16ff72d9bb310c06f357`
+  - `device/samsung/universal3475-common` `1a2a060ef7945b9f02f4d935c9b769228eda9c2f`
 
   These commits sit on the tag; no patch applies to them.
 - **`vendor/samsung`** at `78e1613093a31d6206fb76cb70c569487df78720`, fetched from `satay78/proprietary_vendor_samsung` (branch `lineage-19.1`, which lists that commit).
@@ -34,7 +35,7 @@ The source set has five parts:
 - **24 text patches over 11 projects**: 23 over ten public crDroid, LineageOS, AOSP and Exynos projects, plus one vendor makefile patch. Each is the `git format-patch --zero-commit` output of one commit, applied with `git apply --index` and not committed. License and provenance per patch: [`PATCH-LICENSES.md`](../../../PATCH-LICENSES.md). `vendor/lineage` takes 12 patches, ending in the release identity `CR_VERSION := 8.20-satay78` and the ADB-authentication change.
 - **13 named private files** you supply (§3).
 
-Every other project is a public upstream pin in the manifest (1,157 projects in all; the manifest has no private remote and no ssh remote). This recipe has no private bundles, keys or private checkout input. The build tag `crdroid-8-cr8a16` is a name for the three fork pins; `verify.py checkout` fails if the tag is absent from a fork or does not peel to its pin.
+Every other project is a public upstream pin in the manifest (1,157 projects in all; the manifest has no private remote and no ssh remote). This recipe has no private bundles, keys or private checkout input. The build tag `crdroid-8-cr8a17` is a name for the three fork pins; `verify.py checkout` fails if the tag is absent from a fork or does not peel to its pin.
 
 An earlier build on 2026-12-26 produced `crDroidAndroid-12.1-20261226-gteslte-v8.20-satay78.zip` (734,452,933 bytes, SHA-256 `e2480e719666b129b28465a978671218ddd81c41718f7639eaa7a45fe1188fe6`) from the same projects, applied as git bundles instead of these patches, with the private vendor repository as the vendor tree. Treat that file as comparison metadata only. This recipe differs from it in the vendor route (public base, one patch, 64 deletes and 13 named files instead of a private vendor repository plus one private commit), and the W3 proof must show the assembled vendor tree equal to the one that build used.
 
@@ -75,7 +76,7 @@ for f in "$MANIFEST" "$SERIES" "$LISTING" "$VENDOR_PATCH" "$REVIVAL_ROOT/tools/v
   fi
 done
 sum_is() { test "$(sha256sum "$1" | awk '{print $1}')" = "$2"; }
-sum_is "$MANIFEST" '239fa781a23a9ec38d976e2ea57ff1fbe46477d7e9ab76bba38737aba054a234'
+sum_is "$MANIFEST" '7510cc22273a9ab490c5abbeda4d4c8f25bd99c455656bd3c58c506f44665ef8'
 sum_is "$SERIES" '077d12d94728f8d19dbc569fdaeb0c9b700021583f5faefda15c0e2f848a0653'
 sum_is "$LISTING" 'f88dce681edbc7d6f40af115b4faaa632644ecb700fd74af5d2d8dfd177f2e07'
 sum_is "$VENDOR_PATCH" '2a4a53174700ff8ee2bafdb47859676a619276e262b17495588e2795ead7ed7c'
@@ -430,7 +431,7 @@ No result is recorded yet. The W3 proof runs this guide on a clean host with thi
 Device / codename: SM-T377W (gteslte)
 Android / ROM / round: Android 12.1 / crDroid 8 / cr8a16 recipe
 Source access: restricted or unavailable: 13 named stock/vendor files
-Manifest and revisions: manifests/crdroid-8/gteslte-cr8a16-pinned.xml (SHA-256 239fa781a23a9ec38d976e2ea57ff1fbe46477d7e9ab76bba38737aba054a234); series SHA-256 077d12d94728f8d19dbc569fdaeb0c9b700021583f5faefda15c0e2f848a0653; vendor base 85b273169fc6c1a7eb784af0be31bbd12a0025e8; patch order: series order, applied with git apply --index
+Manifest and revisions: manifests/crdroid-8/gteslte-cr8a16-pinned.xml (SHA-256 7510cc22273a9ab490c5abbeda4d4c8f25bd99c455656bd3c58c506f44665ef8); series SHA-256 077d12d94728f8d19dbc569fdaeb0c9b700021583f5faefda15c0e2f848a0653; vendor base 85b273169fc6c1a7eb784af0be31bbd12a0025e8; patch order: series order, applied with git apply --index
 Vendor assembly: <W3: tree written by verify.py vendor; expected 02ef7c4746044ac9a928a39f69dafb030ec5d1a0, 87 files>
 Build result: <W3: built | failed | not run>
 Artifact: <W3: package name, size in bytes, SHA-256>
@@ -443,7 +444,7 @@ Recovery: <W3: not tested>
 ## Diagnostics and evidence boundary
 
 - **`verify.py inputs` rejects a private file:** the size or SHA-256 differs from the table in §3. Do not substitute another file or edit the listing.
-- **`verify.py checkout` fails the tag check:** the build tag `crdroid-8-cr8a16` is missing from a fork or does not peel to the pinned commit. Stop; do not fetch a branch instead.
+- **`verify.py checkout` fails the tag check:** the build tag `crdroid-8-cr8a17` is missing from a fork or does not peel to the pinned commit. Stop; do not fetch a branch instead.
 - **`verify.py checkout` fails on a dirty tree:** the workspace is not fresh. Start again in a new `WORKSPACE`.
 - **`verify.py vendor` fails:** compare the assembled tree with the listing by path, mode, size and SHA-256 (the tool names the first differing file). A leftover file from an earlier attempt also fails it; reassemble in a fresh workspace.
 - **The build stops on a missing Samsung blob:** check that §3 completed, including `verify.py vendor`, in this workspace. Never substitute files other than the 13 named ones.

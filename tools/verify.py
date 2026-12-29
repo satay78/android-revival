@@ -75,11 +75,11 @@ CR8_PATCH_ROOT = "patches/crdroid-8/gteslte-cr8a16"
 CR8_PROJECTS = 1157
 CR8_PATCHES = 24
 CR8_PATCHED_PROJECTS = 11
-CR8_TAG = "refs/tags/crdroid-8-cr8a16"
+CR8_TAG = "refs/tags/crdroid-8-cr8a17"
 # The three satay78 forks: pinned by full commit SHA (manifest revision); the build tag is upstream= only.
 CR8_TAGGED = {
-    "device/samsung/gteslte": ("https://github.com/satay78/android_device_samsung_gteslte", "37826f72aba04892fe7b52e2c41ccc2dd04f8c92"),
-    "device/samsung/universal3475-common": ("https://github.com/satay78/android_device_samsung_universal3475-common", "04070aa0d419ad8f7db1fc8f75d62689e86cdc71"),
+    "device/samsung/gteslte": ("https://github.com/satay78/android_device_samsung_gteslte", "02d719efd191a5e669db16ff72d9bb310c06f357"),
+    "device/samsung/universal3475-common": ("https://github.com/satay78/android_device_samsung_universal3475-common", "1a2a060ef7945b9f02f4d935c9b769228eda9c2f"),
     "kernel/samsung/universal3475": ("https://github.com/satay78/android_kernel_samsung_universal3475", "350b87f36dea10dd20c905bfe094c319c9e47b4b"),
 }
 # Pinned public vendor projects (B11 and the public vendor base); no tag.
