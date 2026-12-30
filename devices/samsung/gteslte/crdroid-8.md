@@ -2,12 +2,12 @@
 
 This is a build-only recipe for the Samsung Galaxy Tab E 8.0 LTE SM-T377W. It describes how to build an unofficial crDroid 8 package (Android 12.1) from public sources, separately supplied proprietary files and text patches. It does not flash a device, produce a release signature or claim support for another variant. The recipe uses the AOSP test key for packaging and includes no ADB pre-authorization key. Read the [Tab E overview](README.md) first; the earlier [LineageOS 17.1 recipe](lineage-17.1.md) is the model for this one.
 
-**Status: cr8a18 draft.** The build and clean-host rebuild (W3) have not run for this source set. Results from earlier rounds do not validate this recipe or its output.
+**Status: cr8a18 r9, a separate build-only experiment with a UTC-pinned build identity.** It is not a release and it is not the r8 recipe. No r8 result and no result of any earlier round is credited to it. The build and clean-host rebuild (W3) have not run for this source set, and earlier results do not validate this recipe or its output.
 
 The recipe records these inputs:
 
 - the pinned manifest [`gteslte-cr8a16-pinned.xml`](../../../manifests/crdroid-8/gteslte-cr8a16-pinned.xml) (SHA-256 `e17e3ee7882c4f42ca882326b3c94aab8f8e9b80ee62b94f4b840f12b470fa4e`);
-- the series [`gteslte-cr8a16-series.tsv`](../../../manifests/crdroid-8/gteslte-cr8a16-series.tsv) (SHA-256 `077d12d94728f8d19dbc569fdaeb0c9b700021583f5faefda15c0e2f848a0653`), one row per patch, with the text patches under `patches/crdroid-8/gteslte-cr8a16/`;
+- the series [`gteslte-cr8a16-series.tsv`](../../../manifests/crdroid-8/gteslte-cr8a16-series.tsv) (SHA-256 `82c137b099cc16b5c59b36f72b2b26c8a100c082bd5c04c7c45aa03b41aec0d7`), one row per patch, with the text patches under `patches/crdroid-8/gteslte-cr8a16/`;
 - the vendor tree listing [`gteslte-cr8a16-vendor-tree.tsv`](../../../manifests/crdroid-8/gteslte-cr8a16-vendor-tree.tsv) (SHA-256 `f88dce681edbc7d6f40af115b4faaa632644ecb700fd74af5d2d8dfd177f2e07`): path, mode, size and SHA-256 of all 87 files of the assembled `vendor/samsung/gteslte`;
 - [`tools/verify.py`](../../../tools/verify.py), mode `gteslte-crdroid8`.
 
@@ -15,14 +15,14 @@ The recipe records these inputs:
 
 - Use a Linux x86_64 host with Bash, Git, Git LFS, Python 3, the Android `repo` launcher, `debugfs`, `cpio`, `zip`, `unzip`, `tar`, `flock`, `findmnt`, and the usual LineageOS/AOSP 12.1 build prerequisites. No package list beyond these is asserted here.
 - Keep about 240 GiB free in the workspace filesystem before starting (the recorded earlier build estimated 200 GiB plus a 40 GiB floor; that is an estimate, not a measurement of final output size) and stop if free space falls below 40 GiB during the build.
-- Plan about 2.5 hours of wall clock at `-j8` with the compiler cache off (the earlier build measured sync 31 min, tree work 11 min, build 94 min, package 2 min on one host; this host class is not otherwise recorded). The build date is taken once at build start and must stay on one UTC day to the end of the build, so the build block refuses to start with less than 150 minutes left before UTC midnight.
+- Plan about 2.5 hours of wall clock at `-j8` with the compiler cache off (the earlier build measured sync 31 min, tree work 11 min, build 94 min, package 2 min on one host; this host class is not otherwise recorded). The build identity is taken once from the host clock when the build block starts (§5); the recipe has no time-of-day condition.
 - Before syncing, confirm that you are separately licensed and authorized to obtain and use the Samsung proprietary files this device needs. The repository records the source set and names 13 files by path, size and SHA-256; it does not carry them and does not grant a license to them. You supply those 13 files yourself in `PRIVATE_INPUT_DIR`. Do not add ADB keys, private repositories, credentials or private paths to this checkout.
 - This guide deliberately has no install or flash steps.
-- The cr8a18 release inputs set USB debugging off on fresh data (`persist.sys.usb.config=mtp`), require ADB host authorization and supply no pre-authorized host key. Rooted debugging is separate: it defaults to off when no setting is saved. Where supported, the owner must explicitly enable **Rooted debugging** in Developer options. Existing saved settings are not reset by the source change. These are source defaults, not device test results.
+- The cr8a18 source set sets USB debugging off on fresh data (`persist.sys.usb.config=mtp`), requires ADB host authorization and supplies no pre-authorized host key. Rooted debugging is separate: it defaults to off when no setting is saved. Where supported, the owner must explicitly enable **Rooted debugging** in Developer options. Existing saved settings are not reset by the source change. These are source defaults, not device test results.
 
 ## Evidence boundary
 
-The release uses these pinned sources and separate inputs:
+This experiment uses these pinned sources and separate inputs:
 
 - **Three satay78 device and kernel forks**, each pinned by full commit SHA as the manifest `revision`, with the device-qualified build tag `crdroid-8-gteslte-cr8a18` as `upstream`:
   - `kernel/samsung/universal3475` `350b87f36dea10dd20c905bfe094c319c9e47b4b`
@@ -33,12 +33,12 @@ The release uses these pinned sources and separate inputs:
 - **`packages/modules/adb`** from [`satay78/android_packages_modules_adb`](https://github.com/satay78/android_packages_modules_adb) at `4b6d42b69472bd84c2d359f72a92ca04f18c88f2`, tree `fdc9517f107e66148305bd157c18f7b2fa8d8251`. This preserves the legacy USB transport changes and omits the later change that turned rooted debugging on by default. No patch applies to this project.
 - **`vendor/samsung`** at `78e1613093a31d6206fb76cb70c569487df78720`, fetched from `satay78/proprietary_vendor_samsung` (branch `lineage-19.1`, which lists that commit).
 - **`vendor/samsung/gteslte`** at `85b273169fc6c1a7eb784af0be31bbd12a0025e8` (tag `lineage-17.1-rev3` of [`satay78/proprietary_vendor_samsung_gteslte`](https://github.com/satay78/proprietary_vendor_samsung_gteslte), tree `ca423de52b0c5a3a15ebcc206e4fbab6a8e27c06`), the same public base the 17.1 recipe uses. It is the reverted public tip and holds no stock T377W binaries. It is assembled in §3.
-- **24 text patches over 11 projects**: 23 over ten public crDroid, LineageOS, AOSP and Exynos projects, plus one vendor makefile patch. Each is the `git format-patch --zero-commit` output of one commit, applied with `git apply --index` and not committed. License and provenance per patch: [`PATCH-LICENSES.md`](../../../PATCH-LICENSES.md). `vendor/lineage` takes 12 patches, ending in the release identity `CR_VERSION := 8.20-satay78` and the ADB-authentication change.
+- **25 text patches over 11 projects**: 24 over ten public crDroid, LineageOS, AOSP and Exynos projects, plus one vendor makefile patch. Each is the `git format-patch --zero-commit` output of one commit, applied with `git apply --index` and not committed. License and provenance per patch: [`PATCH-LICENSES.md`](../../../PATCH-LICENSES.md). `vendor/lineage` takes 13 patches, ending in the identity change `CR_VERSION := 8.20-satay78`, the ADB-authentication change and patch 0013, which takes the date in `LINEAGE_VERSION` from `BUILD_DATETIME`. After patches 0001 to 0012 the `vendor/lineage` tree is `b58d7dc49f1862288a624e1e76d2eaf78a7782b3`; with 0013 it is `3ed7888ef5370cf6ab677165dd6e7c496179d95b`, the `expected_tree` of all 13 rows.
 - **13 named private files** you supply (§3).
 
 Every other project is a public upstream pin in the manifest (1,157 projects in all; the manifest has no private or SSH remote). This recipe uses no private bundles, keys or private checkout input. The device-qualified build tag identifies only the three device and kernel pins, not the ADB revision or the complete source set.
 
-cr8a18 supersedes cr8rel-a17 for the release recipe. cr8rel-a17 used the rooted-debugging override and is not a matching reference artifact for W3. The unchanged vendor tree pin below is an input check, not a cr8a18 build result.
+cr8a18 supersedes cr8rel-a17 as the source set. cr8rel-a17 used the rooted-debugging override and is not a reference artifact for this recipe. The unchanged vendor tree pin below is an input check, not a build result.
 
 **W3 vendor row.** Public base `85b27316` + the vendor makefile patch + the 64 deletes of §3 + the 13 named files = tree `02ef7c4746044ac9a928a39f69dafb030ec5d1a0` (`git write-tree` of the assembled work tree in a scratch index), 87 files; `git ls-tree -r` of that tree has SHA-256 `bf4a68dc34863effa8269f7fe9a24f0384f9a42c3e8ff4b20e038f2dc90cb2b2`; the per-file path, mode, size and SHA-256 of all 87 files are the vendor listing above. `verify.py vendor` checks the tree and every listing row.
 
@@ -78,7 +78,7 @@ for f in "$MANIFEST" "$SERIES" "$LISTING" "$VENDOR_PATCH" "$REVIVAL_ROOT/tools/v
 done
 sum_is() { test "$(sha256sum "$1" | awk '{print $1}')" = "$2"; }
 sum_is "$MANIFEST" 'e17e3ee7882c4f42ca882326b3c94aab8f8e9b80ee62b94f4b840f12b470fa4e'
-sum_is "$SERIES" '077d12d94728f8d19dbc569fdaeb0c9b700021583f5faefda15c0e2f848a0653'
+sum_is "$SERIES" '82c137b099cc16b5c59b36f72b2b26c8a100c082bd5c04c7c45aa03b41aec0d7'
 sum_is "$LISTING" 'f88dce681edbc7d6f40af115b4faaa632644ecb700fd74af5d2d8dfd177f2e07'
 sum_is "$VENDOR_PATCH" '2a4a53174700ff8ee2bafdb47859676a619276e262b17495588e2795ead7ed7c'
 
@@ -309,7 +309,7 @@ if [ "${ADB_PREAUTH+x}" = x ] && [ "$ADB_PREAUTH" != 0 ]; then
   exit 1
 fi
 
-# The release identity and the Wi-Fi overlay come from the patches and the pinned forks.
+# The build identity (CR_VERSION) and the Wi-Fi overlay come from the patches and the pinned forks.
 grep -qx 'CR_VERSION := 8.20-satay78' vendor/lineage/config/version.mk
 test "$(grep -c 'ro.adb.secure' vendor/lineage/config/common.mk)" = 1
 grep -q 'ro.adb.secure=1$' vendor/lineage/config/common.mk
@@ -329,9 +329,9 @@ if grep -rIl --exclude-dir=.git PRODUCT_ADB_KEYS device/samsung vendor/samsung; 
 fi
 ```
 
-## 5. Build with the release identity
+## 5. Build with the UTC-pinned build identity
 
-The identity is taken once, at build start: `BUILD_DATETIME` is the epoch then, `D` is its UTC date, `BUILD_NUMBER` is `satay78.<D>`, `KBUILD_BUILD_TIMESTAMP` is derived from the epoch, and build user and host are `satay78`. `CR_VERSION` `8.20-satay78` comes from the `vendor/lineage` patch. The package date comes from the host clock at build time, so the build must finish on the same UTC day; a rebuild on another day differs from any earlier build in the date-derived names and properties. The block sets `TZ=UTC` (the build runs under `env -i`) and asserts that `LINEAGE_VERSION` carries the same date as `BUILD_NUMBER`. This is a deviation from the earlier recipes, which pinned `BUILD_DATETIME` to the recorded time of a release build: crDroid 8 takes the date in `LINEAGE_VERSION` from the host clock, so a pinned older epoch cannot agree with it. The compiler cache is off. The block builds `target-files-package` and `otatools-package`, then cuts the install package from that target-files with the AOSP test key. It is unsigned for release.
+The identity is taken once, at the start of the block, from a single host-clock read: `BDT` is that epoch and must be exactly ten digits, `BUILD_DATETIME` is `BDT`, `D` is its UTC date, `BUILD_NUMBER` is `satay78.<D>`, `KBUILD_BUILD_TIMESTAMP` is derived from `BDT` alone and must round-trip to it, and build user and host are `satay78`. `D`, `BUILD_NUMBER` and the timestamp text come only from `BDT`; the clock is not read again, and `BDT` is written to `build-identity.txt` for §6. `CR_VERSION` `8.20-satay78` comes from the `vendor/lineage` patch, so the expected `LINEAGE_VERSION` is exactly `crDroidAndroid-12.1-<D>-gteslte-v8.20-satay78`. Patch 0013 takes the date in that string from `BUILD_DATETIME` in the environment, with no wall-clock fallback: the build fails if it is unset or not ten digits, so the package date does not depend on when the build runs. The block has no scheduling guard: it does not look at the time of day or at the time left in the UTC day, and it fails closed instead. It sets `TZ=UTC` (the build runs under `env -i`), stops before the build unless `LINEAGE_VERSION` equals the full expected value, and after the build checks separately the identity properties in the target-files `SYSTEM/build.prop` and the OTA metadata of the install package against `BDT`, `BUILD_NUMBER` and the same expected value. Any disagreement stops the run. This differs from the earlier recipes, which pinned `BUILD_DATETIME` to the recorded time of a release build. The compiler cache is off. The block builds `target-files-package` and `otatools-package`, then cuts the install package from that target-files with the AOSP test key. It is a build-only experiment, unsigned for release.
 
 ```bash
 set -euo pipefail
@@ -342,33 +342,43 @@ set -eo pipefail
 umask 0022
 export TZ=UTC
 cd "$WORKSPACE"
-now=$(date -u +%s)
-left=$(( ((now / 86400 + 1) * 86400 - now) / 60 ))
-if [ "$left" -lt 150 ]; then
-  printf 'HOLD: %s minutes to UTC midnight, need at least 150\n' "$left" >&2
-  exit 3
-fi
+# The one clock read of the build; every identity value below is derived from BDT alone.
 BDT=$(date -u +%s)
+if [[ ! "$BDT" =~ ^[1-9][0-9]{9}$ ]]; then
+  printf 'invalid BDT: %s\n' "$BDT" >&2
+  exit 1
+fi
 D=$(LC_ALL=C date -u -d "@$BDT" +%Y%m%d)
+if [[ ! "$D" =~ ^[0-9]{8}$ ]] || [ "$(LC_ALL=C date -u -d "@$BDT" +%s)" != "$BDT" ]; then
+  printf 'BDT does not round-trip: %s\n' "$BDT" >&2
+  exit 1
+fi
 BNUM="satay78.$D"
 KTS=$(LC_ALL=C TZ=UTC date -u -d "@$BDT" '+%a %b %e %H:%M:%S UTC %Y')
 test "$(LC_ALL=C date -u -d "$KTS" +%s)" = "$BDT"
+LV="crDroidAndroid-12.1-$D-gteslte-v8.20-satay78"
 OUT_DIR="$WORKSPACE/out"
 if [ -e "$OUT_DIR" ] || [ -L "$OUT_DIR" ]; then
   printf 'Refusing non-fresh OUT_DIR\n' >&2
   exit 1
 fi
+if [ -e "$WORKSPACE/build-identity.txt" ] || [ -L "$WORKSPACE/build-identity.txt" ]; then
+  printf 'Refusing existing build-identity.txt\n' >&2
+  exit 1
+fi
 printf '%s\n' "$BDT" > "$WORKSPACE/build-identity.txt"
+printf 'identity: BUILD_DATETIME=%s D=%s BUILD_NUMBER=%s KBUILD_BUILD_TIMESTAMP=%s LINEAGE_VERSION=%s\n' "$BDT" "$D" "$BNUM" "$KTS" "$LV"
 export OUT_DIR BUILD_DATETIME="$BDT" BUILD_NUMBER="$BNUM" KBUILD_BUILD_TIMESTAMP="$KTS"
 
 set +e
 source build/envsetup.sh || exit 1
 lunch lineage_gteslte-userdebug || exit 1
 set -e
-case "$(get_build_var LINEAGE_VERSION)" in
-  *"$D"*) ;;
-  *) printf 'LINEAGE_VERSION does not carry %s\n' "$D" >&2; exit 1 ;;
-esac
+GOT_LV="$(get_build_var LINEAGE_VERSION)"
+if [ "$GOT_LV" != "$LV" ]; then
+  printf 'LINEAGE_VERSION is %s, expected %s\n' "$GOT_LV" "$LV" >&2
+  exit 1
+fi
 # After envsetup and lunch: vendor/lineage/build/envsetup.sh exports BUILD_USERNAME=nobody and BUILD_HOSTNAME=android-build.
 export BUILD_USERNAME=satay78 BUILD_HOSTNAME=satay78 ALLOW_NINJA_ENV=true
 export CCACHE_DISABLE=1 USE_CCACHE=0
@@ -383,11 +393,31 @@ Q="$OUT_DIR/target/product/gteslte"
 TF="$Q/obj/PACKAGING/target_files_intermediates/lineage_gteslte-target_files-$BNUM.zip"
 Z="$Q/crDroidAndroid-12.1-$D-gteslte-v8.20-satay78.zip"
 test -f "$TF" && test -d "${TF%.zip}" && test ! -e "$Z"
+# kv_is TEXT KEY WANT: KEY is assigned exactly once in TEXT, to exactly WANT.
+kv_is() {
+  printf '%s\n' "$1" | awk -v k="$2" -v w="$3" 'index($0, k "=") == 1 { n++; if (substr($0, length(k) + 2) == w) ok++ } END { exit !(n == 1 && ok == 1) }' ||
+    { printf 'check failed: %s is not assigned exactly once to the expected value\n' "$2" >&2; return 1; }
+}
+# Reported properties of the target-files, checked before the install package exists.
+SYSP="$(cat "${TF%.zip}/SYSTEM/build.prop")"
+kv_is "$SYSP" ro.build.date.utc "$BDT"
+kv_is "$SYSP" ro.build.version.incremental "$BNUM"
+kv_is "$SYSP" ro.crdroid.build.version "$LV"
+kv_is "$SYSP" ro.crdroid.display.version 'crDroidAndroid-12.1-gteslte-v8.20-satay78'
+kv_is "$SYSP" ro.modversion '8.20-satay78'
+kv_is "$SYSP" ro.build.user satay78
+kv_is "$SYSP" ro.build.host satay78
 PATH="$OUT_DIR/host/linux-x86/bin/:system/extras/ext4_utils/:$OUT_DIR/soong/host/linux-x86/bin/:$PATH" \
   "$OUT_DIR/host/linux-x86/bin/ota_from_target_files" --verbose \
   --extracted_input_target_files "${TF%.zip}" --path "$OUT_DIR/host/linux-x86" --backup=true \
   -k build/make/target/product/security/testkey "$TF" "$Z"
 test -s "$Z"
+# OTA metadata of the install package, checked on its own against BDT and BNUM.
+test "${Z##*/}" = "$LV.zip"
+META="$(unzip -p "$Z" META-INF/com/android/metadata)"
+kv_is "$META" post-timestamp "$BDT"
+kv_is "$META" post-build-incremental "$BNUM"
+kv_is "$META" pre-device gteslte,gtesltetmo,gtesltebmc
 BASH
 ```
 
@@ -397,6 +427,10 @@ BASH
 set -euo pipefail
 cd "$WORKSPACE"
 BDT="$(cat build-identity.txt)"
+if [[ ! "$BDT" =~ ^[1-9][0-9]{9}$ ]]; then
+  printf 'invalid build-identity.txt\n' >&2
+  exit 1
+fi
 D=$(LC_ALL=C date -u -d "@$BDT" +%Y%m%d)
 KTS=$(LC_ALL=C TZ=UTC date -u -d "@$BDT" '+%a %b %e %H:%M:%S UTC %Y')
 PRODUCT_OUT="$WORKSPACE/out/target/product/gteslte"
@@ -426,13 +460,13 @@ sha256sum "$ZIP" "$PRODUCT_OUT/boot.img" "$PRODUCT_OUT/recovery.img"
 
 ## Validated result and evidence record
 
-No cr8a18 build result is recorded. W3 runs this guide on a clean host using this repository and the 13 named private files. A build result does not establish boot, hardware behavior, release signing or recovery. Record device results only for the exact artifact tested.
+No cr8a18 r9 build result is recorded. W3 runs this guide on a clean host using this repository and the 13 named private files. A build result does not establish boot, hardware behavior, release signing or recovery. Record device results only for the exact artifact tested.
 
 ```text
 Device / codename: SM-T377W (gteslte)
-Android / ROM / round: Android 12.1 / crDroid 8 / cr8a18 release recipe
+Android / ROM / round: Android 12.1 / crDroid 8 / cr8a18 r9 build-only experiment (UTC-pinned build identity; not a release; no r8 result credited)
 Source access: restricted or unavailable: 13 named stock/vendor files
-Manifest and revisions: manifests/crdroid-8/gteslte-cr8a16-pinned.xml (SHA-256 e17e3ee7882c4f42ca882326b3c94aab8f8e9b80ee62b94f4b840f12b470fa4e); series SHA-256 077d12d94728f8d19dbc569fdaeb0c9b700021583f5faefda15c0e2f848a0653; vendor base 85b273169fc6c1a7eb784af0be31bbd12a0025e8; patch order: series order, applied with git apply --index
+Manifest and revisions: manifests/crdroid-8/gteslte-cr8a16-pinned.xml (SHA-256 e17e3ee7882c4f42ca882326b3c94aab8f8e9b80ee62b94f4b840f12b470fa4e); series SHA-256 82c137b099cc16b5c59b36f72b2b26c8a100c082bd5c04c7c45aa03b41aec0d7; vendor base 85b273169fc6c1a7eb784af0be31bbd12a0025e8; patch order: series order, applied with git apply --index
 Vendor assembly: not run for cr8a18; expected tree 02ef7c4746044ac9a928a39f69dafb030ec5d1a0, 87 files
 Build result: not run
 Artifact: none
@@ -449,7 +483,9 @@ Recovery: not tested
 - **`verify.py checkout` fails on a dirty tree:** the workspace is not fresh. Start again in a new `WORKSPACE`.
 - **`verify.py vendor` fails:** compare the assembled tree with the listing by path, mode, size and SHA-256 (the tool names the first differing file). A leftover file from an earlier attempt also fails it; reassemble in a fresh workspace.
 - **The build stops on a missing Samsung blob:** check that §3 completed, including `verify.py vendor`, in this workspace. Never substitute files other than the 13 named ones.
-- **The build identity block holds:** `left` minutes to UTC midnight was under 150. Start the block again after midnight UTC; nothing was created before that check except the workspace.
+- **The build identity block stops on `invalid BDT`, `BDT does not round-trip` or `Refusing existing build-identity.txt`:** the clock read was not ten digits or did not round-trip, or the workspace already holds a build identity. Start again in a new `WORKSPACE`.
+- **The build identity block stops on `LINEAGE_VERSION is ..., expected ...`:** the date in the built version differs from `BDT` or the version is not `crDroidAndroid-12.1-<D>-gteslte-v8.20-satay78`. Nothing was built yet. Do not edit the expected value; start again in a new `WORKSPACE`.
+- **A `kv_is` check stops the block after the build:** a property or OTA metadata value differs from `BDT`, `BUILD_NUMBER` or the expected `LINEAGE_VERSION`, or is assigned more than once. Keep the output; the package is not usable for any claim.
 
 ## Credits and licenses
 
