@@ -65,7 +65,7 @@ TAIMEN_MARLIN_PINS = {
     "kernel/google/marlin": ("satay78/android_kernel_google_marlin", "9d2dbf76635ba8fa44e8838b700da08887251bdd"),
 }
 FETCH_ROOTS = frozenset({"https://github.com", "https://android.googlesource.com", "..", "ssh://git@github.com"})
-# crDroid 8 gteslte (cr8a16): public HTTPS roots only.
+# crDroid 8 gteslte release recipe: public HTTPS roots only.
 CR8_FETCH_ROOTS = frozenset({"https://github.com", "https://gitlab.com", "https://android.googlesource.com"})
 CR8_DEVICE = "gteslte-crdroid8"
 CR8_MANIFEST = "manifests/crdroid-8/gteslte-cr8a16-pinned.xml"
@@ -75,7 +75,11 @@ CR8_PATCH_ROOT = "patches/crdroid-8/gteslte-cr8a16"
 CR8_PROJECTS = 1157
 CR8_PATCHES = 24
 CR8_PATCHED_PROJECTS = 11
-CR8_TAG = "refs/tags/crdroid-8-cr8a17"
+CR8_TAG = "refs/tags/crdroid-8-gteslte-cr8a18"
+CR8_ADB_PATH = "packages/modules/adb"
+CR8_ADB_URL = "https://github.com/satay78/android_packages_modules_adb"
+CR8_ADB_SHA = "4b6d42b69472bd84c2d359f72a92ca04f18c88f2"
+CR8_ADB_TREE = "fdc9517f107e66148305bd157c18f7b2fa8d8251"
 # The three satay78 forks: pinned by full commit SHA (manifest revision); the build tag is upstream= only.
 CR8_TAGGED = {
     "device/samsung/gteslte": ("https://github.com/satay78/android_device_samsung_gteslte", "02d719efd191a5e669db16ff72d9bb310c06f357"),
@@ -356,6 +360,13 @@ def cr8_inputs(root: pathlib.Path) -> dict[str, object]:
             fail(f"fork project metadata mismatch: {path}")
         if project.revision != fork_sha or project.upstream != CR8_TAG:
             fail(f"fork project is not pinned to {fork_sha} with upstream {CR8_TAG}: {path}")
+    adb = manifest.projects.get(CR8_ADB_PATH)
+    if (
+        adb is None
+        or adb.revision != CR8_ADB_SHA
+        or expected_url(manifest.remotes[adb.remote], adb.name, CR8_ADB_PATH) != norm_https(CR8_ADB_URL, CR8_ADB_PATH)
+    ):
+        fail(f"ADB pin mismatch: {CR8_ADB_PATH} must use {CR8_ADB_URL} at {CR8_ADB_SHA}")
     for path, (name, sha) in CR8_VENDOR_PINS.items():
         project = manifest.projects.get(path)
         if project is None or project.name != name or project.revision != sha or project.remote != "github":
@@ -397,6 +408,8 @@ def cr8_inputs(root: pathlib.Path) -> dict[str, object]:
         if hashlib.sha256(data).hexdigest() != row["sha256"]:
             fail(f"patch SHA-256 mismatch: {row['patch']}")
         by_project.setdefault(path, []).append((int(match.group(1)), row, patch))
+    if CR8_ADB_PATH in by_project:
+        fail(f"patches are not allowed for {CR8_ADB_PATH}")
     if len(by_project) != CR8_PATCHED_PROJECTS or (set(CR8_TAGGED) | {"vendor/samsung"}) & set(by_project):
         fail(f"expected {CR8_PATCHED_PROJECTS} patched projects, none of them a tagged fork or vendor/samsung")
     for path, entries in by_project.items():
@@ -526,6 +539,9 @@ def verify_cr8_checkout(workspace: pathlib.Path, data: dict[str, object], apply:
     assert isinstance(manifest, Manifest)
     records = repo_records(workspace, clean=True, nested=nested_project_pairs(manifest.projects))
     check_checkout_records(records, manifest.projects, manifest.remotes)
+    adb_tree = run(["git", "rev-parse", "--verify", "HEAD^{tree}"], cwd=workspace / CR8_ADB_PATH, capture=True).strip()
+    if adb_tree != CR8_ADB_TREE:
+        fail(f"ADB tree mismatch: {CR8_ADB_PATH} is {adb_tree}, expected {CR8_ADB_TREE}")
     for path, (fork_url, fork_sha) in CR8_TAGGED.items():
         if norm_https(fork_url, path) != expected_url(manifest.remotes[manifest.projects[path].remote], manifest.projects[path].name, path):
             fail(f"fork project URL mismatch: {path}")

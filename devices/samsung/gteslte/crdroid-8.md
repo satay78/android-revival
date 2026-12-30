@@ -1,12 +1,12 @@
 # crDroid 8 (Android 12.1) unofficial build: SM-T377W (`gteslte`)
 
-This is a build-only recipe for the Samsung Galaxy Tab E 8.0 LTE SM-T377W. It rebuilds an unofficial crDroid 8 package (Android 12.1) from public sources, one named private input and a short series of text patches. It does not flash a device, sign a package or claim support for another variant. The package is unofficial, carries the AOSP test key only, and has no ADB pre-authorization key. Read the [Tab E overview](README.md) first; the earlier [LineageOS 17.1 recipe](lineage-17.1.md) is the model for this one.
+This is a build-only recipe for the Samsung Galaxy Tab E 8.0 LTE SM-T377W. It describes how to build an unofficial crDroid 8 package (Android 12.1) from public sources, separately supplied proprietary files and text patches. It does not flash a device, produce a release signature or claim support for another variant. The recipe uses the AOSP test key for packaging and includes no ADB pre-authorization key. Read the [Tab E overview](README.md) first; the earlier [LineageOS 17.1 recipe](lineage-17.1.md) is the model for this one.
 
-**Status: draft, untested as a recipe.** The commands below have not been run end to end. The proof that a stranger can rebuild from this repository alone (the W3 proof) is still to run; the evidence record at the end holds placeholders until it does. An earlier build from the same sources by another route (git bundles, see the evidence boundary) exists, but it is not evidence for this recipe.
+**Status: cr8a18 draft.** The build and clean-host rebuild (W3) have not run for this source set. Results from earlier rounds do not validate this recipe or its output.
 
-It consumes four recorded inputs and one tool:
+The recipe records these inputs:
 
-- the pinned manifest [`gteslte-cr8a16-pinned.xml`](../../../manifests/crdroid-8/gteslte-cr8a16-pinned.xml) (SHA-256 `7510cc22273a9ab490c5abbeda4d4c8f25bd99c455656bd3c58c506f44665ef8`);
+- the pinned manifest [`gteslte-cr8a16-pinned.xml`](../../../manifests/crdroid-8/gteslte-cr8a16-pinned.xml) (SHA-256 `e17e3ee7882c4f42ca882326b3c94aab8f8e9b80ee62b94f4b840f12b470fa4e`);
 - the series [`gteslte-cr8a16-series.tsv`](../../../manifests/crdroid-8/gteslte-cr8a16-series.tsv) (SHA-256 `077d12d94728f8d19dbc569fdaeb0c9b700021583f5faefda15c0e2f848a0653`), one row per patch, with the text patches under `patches/crdroid-8/gteslte-cr8a16/`;
 - the vendor tree listing [`gteslte-cr8a16-vendor-tree.tsv`](../../../manifests/crdroid-8/gteslte-cr8a16-vendor-tree.tsv) (SHA-256 `f88dce681edbc7d6f40af115b4faaa632644ecb700fd74af5d2d8dfd177f2e07`): path, mode, size and SHA-256 of all 87 files of the assembled `vendor/samsung/gteslte`;
 - [`tools/verify.py`](../../../tools/verify.py), mode `gteslte-crdroid8`.
@@ -18,26 +18,27 @@ It consumes four recorded inputs and one tool:
 - Plan about 2.5 hours of wall clock at `-j8` with the compiler cache off (the earlier build measured sync 31 min, tree work 11 min, build 94 min, package 2 min on one host; this host class is not otherwise recorded). The build date is taken once at build start and must stay on one UTC day to the end of the build, so the build block refuses to start with less than 150 minutes left before UTC midnight.
 - Before syncing, confirm that you are separately licensed and authorized to obtain and use the Samsung proprietary files this device needs. The repository records the source set and names 13 files by path, size and SHA-256; it does not carry them and does not grant a license to them. You supply those 13 files yourself in `PRIVATE_INPUT_DIR`. Do not add ADB keys, private repositories, credentials or private paths to this checkout.
 - This guide deliberately has no install or flash steps.
-- Release builds ship with USB debugging off (`persist.sys.usb.config=mtp`); ADB stays off until the user turns it on in the device settings.
+- The cr8a18 release inputs set USB debugging off on fresh data (`persist.sys.usb.config=mtp`), require ADB host authorization and supply no pre-authorized host key. Rooted debugging is separate: it defaults to off when no setting is saved. Where supported, the owner must explicitly enable **Rooted debugging** in Developer options. Existing saved settings are not reset by the source change. These are source defaults, not device test results.
 
 ## Evidence boundary
 
-The source set has five parts:
+The release uses these pinned sources and separate inputs:
 
-- **Three satay78 forks**, each pinned by full commit SHA as the manifest `revision`, with the build tag `crdroid-8-cr8a17` as `upstream`:
+- **Three satay78 device and kernel forks**, each pinned by full commit SHA as the manifest `revision`, with the device-qualified build tag `crdroid-8-gteslte-cr8a18` as `upstream`:
   - `kernel/samsung/universal3475` `350b87f36dea10dd20c905bfe094c319c9e47b4b`
   - `device/samsung/gteslte` `02d719efd191a5e669db16ff72d9bb310c06f357`
   - `device/samsung/universal3475-common` `1a2a060ef7945b9f02f4d935c9b769228eda9c2f`
 
-  These commits sit on the tag; no patch applies to them.
+  The annotated tag must peel to these commits; no patch applies to them.
+- **`packages/modules/adb`** from [`satay78/android_packages_modules_adb`](https://github.com/satay78/android_packages_modules_adb) at `4b6d42b69472bd84c2d359f72a92ca04f18c88f2`, tree `fdc9517f107e66148305bd157c18f7b2fa8d8251`. This preserves the legacy USB transport changes and omits the later change that turned rooted debugging on by default. No patch applies to this project.
 - **`vendor/samsung`** at `78e1613093a31d6206fb76cb70c569487df78720`, fetched from `satay78/proprietary_vendor_samsung` (branch `lineage-19.1`, which lists that commit).
 - **`vendor/samsung/gteslte`** at `85b273169fc6c1a7eb784af0be31bbd12a0025e8` (tag `lineage-17.1-rev3` of [`satay78/proprietary_vendor_samsung_gteslte`](https://github.com/satay78/proprietary_vendor_samsung_gteslte), tree `ca423de52b0c5a3a15ebcc206e4fbab6a8e27c06`), the same public base the 17.1 recipe uses. It is the reverted public tip and holds no stock T377W binaries. It is assembled in §3.
 - **24 text patches over 11 projects**: 23 over ten public crDroid, LineageOS, AOSP and Exynos projects, plus one vendor makefile patch. Each is the `git format-patch --zero-commit` output of one commit, applied with `git apply --index` and not committed. License and provenance per patch: [`PATCH-LICENSES.md`](../../../PATCH-LICENSES.md). `vendor/lineage` takes 12 patches, ending in the release identity `CR_VERSION := 8.20-satay78` and the ADB-authentication change.
 - **13 named private files** you supply (§3).
 
-Every other project is a public upstream pin in the manifest (1,157 projects in all; the manifest has no private remote and no ssh remote). This recipe has no private bundles, keys or private checkout input. The build tag `crdroid-8-cr8a17` is a name for the three fork pins; `verify.py checkout` fails if the tag is absent from a fork or does not peel to its pin.
+Every other project is a public upstream pin in the manifest (1,157 projects in all; the manifest has no private or SSH remote). This recipe uses no private bundles, keys or private checkout input. The device-qualified build tag identifies only the three device and kernel pins, not the ADB revision or the complete source set.
 
-An earlier build on 2026-12-26 produced `crDroidAndroid-12.1-20261226-gteslte-v8.20-satay78.zip` (734,452,933 bytes, SHA-256 `e2480e719666b129b28465a978671218ddd81c41718f7639eaa7a45fe1188fe6`) from the same projects, applied as git bundles instead of these patches, with the private vendor repository as the vendor tree. Treat that file as comparison metadata only. This recipe differs from it in the vendor route (public base, one patch, 64 deletes and 13 named files instead of a private vendor repository plus one private commit), and the W3 proof must show the assembled vendor tree equal to the one that build used.
+cr8a18 supersedes cr8rel-a17 for the release recipe. cr8rel-a17 used the rooted-debugging override and is not a matching reference artifact for W3. The unchanged vendor tree pin below is an input check, not a cr8a18 build result.
 
 **W3 vendor row.** Public base `85b27316` + the vendor makefile patch + the 64 deletes of §3 + the 13 named files = tree `02ef7c4746044ac9a928a39f69dafb030ec5d1a0` (`git write-tree` of the assembled work tree in a scratch index), 87 files; `git ls-tree -r` of that tree has SHA-256 `bf4a68dc34863effa8269f7fe9a24f0384f9a42c3e8ff4b20e038f2dc90cb2b2`; the per-file path, mode, size and SHA-256 of all 87 files are the vendor listing above. `verify.py vendor` checks the tree and every listing row.
 
@@ -76,7 +77,7 @@ for f in "$MANIFEST" "$SERIES" "$LISTING" "$VENDOR_PATCH" "$REVIVAL_ROOT/tools/v
   fi
 done
 sum_is() { test "$(sha256sum "$1" | awk '{print $1}')" = "$2"; }
-sum_is "$MANIFEST" '7510cc22273a9ab490c5abbeda4d4c8f25bd99c455656bd3c58c506f44665ef8'
+sum_is "$MANIFEST" 'e17e3ee7882c4f42ca882326b3c94aab8f8e9b80ee62b94f4b840f12b470fa4e'
 sum_is "$SERIES" '077d12d94728f8d19dbc569fdaeb0c9b700021583f5faefda15c0e2f848a0653'
 sum_is "$LISTING" 'f88dce681edbc7d6f40af115b4faaa632644ecb700fd74af5d2d8dfd177f2e07'
 sum_is "$VENDOR_PATCH" '2a4a53174700ff8ee2bafdb47859676a619276e262b17495588e2795ead7ed7c'
@@ -109,7 +110,7 @@ The pinned manifest is selected with `repo init -m`; it is a complete manifest, 
 
 ## 2. Verify the checkout and apply the patches
 
-`verify.py checkout` checks that all 1,157 manifest projects are present at their pinned commits with their public fetch and push URLs and a clean work tree; that each fork's build tag peels to its pinned commit; and that every project's ordered patch set applies in a temporary index and yields the recorded `expected_tree`. Only then does `--apply` run `git apply --index` in the real work trees (no commit) and check each tree again. This includes the vendor makefile patch in `vendor/samsung/gteslte`.
+`verify.py checkout` checks that all 1,157 manifest projects are present at their pinned commits with their public fetch and push URLs and a clean work tree. It checks the unpatched ADB tree and requires each annotated build tag to peel to its pinned commit. Every ordered patch set must yield the recorded `expected_tree` in a temporary index. Only then does `--apply` run `git apply --index` in the real work trees (no commit) and check each patched tree again. This includes the vendor makefile patch in `vendor/samsung/gteslte`.
 
 ```bash
 set -euo pipefail
@@ -425,26 +426,26 @@ sha256sum "$ZIP" "$PRODUCT_OUT/boot.img" "$PRODUCT_OUT/recovery.img"
 
 ## Validated result and evidence record
 
-No result is recorded yet. The W3 proof runs this guide on a clean host with this repository's checkout and the 13 named files only, and its result replaces the placeholders below. A build result says nothing about booting, hardware, signing or release readiness; device results belong to the release notes of the build that was tested.
+No cr8a18 build result is recorded. W3 runs this guide on a clean host using this repository and the 13 named private files. A build result does not establish boot, hardware behavior, release signing or recovery. Record device results only for the exact artifact tested.
 
 ```text
 Device / codename: SM-T377W (gteslte)
-Android / ROM / round: Android 12.1 / crDroid 8 / cr8a16 recipe
+Android / ROM / round: Android 12.1 / crDroid 8 / cr8a18 release recipe
 Source access: restricted or unavailable: 13 named stock/vendor files
-Manifest and revisions: manifests/crdroid-8/gteslte-cr8a16-pinned.xml (SHA-256 7510cc22273a9ab490c5abbeda4d4c8f25bd99c455656bd3c58c506f44665ef8); series SHA-256 077d12d94728f8d19dbc569fdaeb0c9b700021583f5faefda15c0e2f848a0653; vendor base 85b273169fc6c1a7eb784af0be31bbd12a0025e8; patch order: series order, applied with git apply --index
-Vendor assembly: <W3: tree written by verify.py vendor; expected 02ef7c4746044ac9a928a39f69dafb030ec5d1a0, 87 files>
-Build result: <W3: built | failed | not run>
-Artifact: <W3: package name, size in bytes, SHA-256>
-Output match: <W3: comparison with the 2026-12-26 package; explained and unexplained differences>
-Runtime: <W3: not tested unless a device was flashed and booted>
-Open checks: <W3: kernel release string, date-derived differences, flash/boot/hardware checks not run>
-Recovery: <W3: not tested>
+Manifest and revisions: manifests/crdroid-8/gteslte-cr8a16-pinned.xml (SHA-256 e17e3ee7882c4f42ca882326b3c94aab8f8e9b80ee62b94f4b840f12b470fa4e); series SHA-256 077d12d94728f8d19dbc569fdaeb0c9b700021583f5faefda15c0e2f848a0653; vendor base 85b273169fc6c1a7eb784af0be31bbd12a0025e8; patch order: series order, applied with git apply --index
+Vendor assembly: not run for cr8a18; expected tree 02ef7c4746044ac9a928a39f69dafb030ec5d1a0, 87 files
+Build result: not run
+Artifact: none
+Output match: not compared; no matching cr8a18 reference artifact
+Runtime: not tested
+Open checks: build, W3 rebuild and comparison, boot and hardware
+Recovery: not tested
 ```
 
 ## Diagnostics and evidence boundary
 
 - **`verify.py inputs` rejects a private file:** the size or SHA-256 differs from the table in §3. Do not substitute another file or edit the listing.
-- **`verify.py checkout` fails the tag check:** the build tag `crdroid-8-cr8a17` is missing from a fork or does not peel to the pinned commit. Stop; do not fetch a branch instead.
+- **`verify.py checkout` fails the tag check:** the annotated build tag `crdroid-8-gteslte-cr8a18` is missing from a fork or does not peel to the pinned commit. Stop; do not fetch a branch instead.
 - **`verify.py checkout` fails on a dirty tree:** the workspace is not fresh. Start again in a new `WORKSPACE`.
 - **`verify.py vendor` fails:** compare the assembled tree with the listing by path, mode, size and SHA-256 (the tool names the first differing file). A leftover file from an earlier attempt also fails it; reassemble in a fresh workspace.
 - **The build stops on a missing Samsung blob:** check that §3 completed, including `verify.py vendor`, in this workspace. Never substitute files other than the 13 named ones.
