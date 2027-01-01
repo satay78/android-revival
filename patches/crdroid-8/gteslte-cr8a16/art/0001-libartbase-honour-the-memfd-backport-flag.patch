@@ -7,6 +7,8 @@ Re-applied from the LineageOS 19.1 gteslte port. With has_memfd_backport_default
 memfd_create() skips the kernel version check so the 3.10 kernel with the
 memfd backport uses the syscall.
 
+Based on LineageOS/android_art dd1d9ba1851d by Nicholas Lim.
+
 UNTESTED: built only; never booted on a tablet.
 ---
  libartbase/Android.bp    | 5 ++++-

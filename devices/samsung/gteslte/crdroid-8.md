@@ -7,7 +7,7 @@ This is a build-only recipe for the Samsung Galaxy Tab E 8.0 LTE SM-T377W. It de
 The recipe records these inputs:
 
 - the pinned manifest [`gteslte-cr8a16-pinned.xml`](../../../manifests/crdroid-8/gteslte-cr8a16-pinned.xml) (SHA-256 `e17e3ee7882c4f42ca882326b3c94aab8f8e9b80ee62b94f4b840f12b470fa4e`);
-- the series [`gteslte-cr8a16-series.tsv`](../../../manifests/crdroid-8/gteslte-cr8a16-series.tsv) (SHA-256 `82c137b099cc16b5c59b36f72b2b26c8a100c082bd5c04c7c45aa03b41aec0d7`), one row per patch, with the text patches under `patches/crdroid-8/gteslte-cr8a16/`;
+- the series [`gteslte-cr8a16-series.tsv`](../../../manifests/crdroid-8/gteslte-cr8a16-series.tsv) (SHA-256 `83401e8e8d149a742e6378844332876fe3aa9885e0bcc3f315db65df144044df`), one row per patch, with the text patches under `patches/crdroid-8/gteslte-cr8a16/`;
 - the vendor tree listing [`gteslte-cr8a16-vendor-tree.tsv`](../../../manifests/crdroid-8/gteslte-cr8a16-vendor-tree.tsv) (SHA-256 `f88dce681edbc7d6f40af115b4faaa632644ecb700fd74af5d2d8dfd177f2e07`): path, mode, size and SHA-256 of all 87 files of the assembled `vendor/samsung/gteslte`;
 - [`tools/verify.py`](../../../tools/verify.py), mode `gteslte-crdroid8`.
 
@@ -78,7 +78,7 @@ for f in "$MANIFEST" "$SERIES" "$LISTING" "$VENDOR_PATCH" "$REVIVAL_ROOT/tools/v
 done
 sum_is() { test "$(sha256sum "$1" | awk '{print $1}')" = "$2"; }
 sum_is "$MANIFEST" 'e17e3ee7882c4f42ca882326b3c94aab8f8e9b80ee62b94f4b840f12b470fa4e'
-sum_is "$SERIES" '82c137b099cc16b5c59b36f72b2b26c8a100c082bd5c04c7c45aa03b41aec0d7'
+sum_is "$SERIES" '83401e8e8d149a742e6378844332876fe3aa9885e0bcc3f315db65df144044df'
 sum_is "$LISTING" 'f88dce681edbc7d6f40af115b4faaa632644ecb700fd74af5d2d8dfd177f2e07'
 sum_is "$VENDOR_PATCH" '2a4a53174700ff8ee2bafdb47859676a619276e262b17495588e2795ead7ed7c'
 
@@ -470,7 +470,7 @@ No cr8a18 r10 build result is recorded: r9 compiled successfully and G6 failed o
 Device / codename: SM-T377W (gteslte)
 Android / ROM / round: Android 12.1 / crDroid 8 / cr8a18 r10 build-only experiment (UTC-pinned build identity; not a release; no r8 result credited)
 Source access: restricted or unavailable: 13 named stock/vendor files
-Manifest and revisions: manifests/crdroid-8/gteslte-cr8a16-pinned.xml (SHA-256 e17e3ee7882c4f42ca882326b3c94aab8f8e9b80ee62b94f4b840f12b470fa4e); series SHA-256 82c137b099cc16b5c59b36f72b2b26c8a100c082bd5c04c7c45aa03b41aec0d7; vendor base 85b273169fc6c1a7eb784af0be31bbd12a0025e8; patch order: series order, applied with git apply --index
+Manifest and revisions: manifests/crdroid-8/gteslte-cr8a16-pinned.xml (SHA-256 e17e3ee7882c4f42ca882326b3c94aab8f8e9b80ee62b94f4b840f12b470fa4e); series SHA-256 83401e8e8d149a742e6378844332876fe3aa9885e0bcc3f315db65df144044df; vendor base 85b273169fc6c1a7eb784af0be31bbd12a0025e8; patch order: series order, applied with git apply --index
 Vendor assembly: not run for cr8a18; expected tree 02ef7c4746044ac9a928a39f69dafb030ec5d1a0, 87 files
 Build result: r9 compiled successfully; r10 not rebuilt
 Artifact: none credited

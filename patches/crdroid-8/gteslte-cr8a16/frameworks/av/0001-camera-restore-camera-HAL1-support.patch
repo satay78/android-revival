@@ -9,6 +9,11 @@ pieces. 3-way merges on crDroid; four files of the 19.1 diff are already in
 crDroid and produce no change. Hand-resolved libcameraservice/Android.bp: keep
 crDroid's camera_needs_client_info_lib_defaults and our no_cameraserver_defaults.
 
+Based on LineageOS-UL/android_frameworks_av e685fc242b37 by Kyle Harrison.
+Includes the same changes as: LineageOS/android_frameworks_av d860b094eb81
+by Shuzhen Wang; LineageOS/android_frameworks_av a251debadcea by Milos
+Ratkovic; LineageOS-UL/android_frameworks_av c4df1bae0e13 by Shilin Victor.
+
 UNTESTED: built only; never booted on a tablet.
 ---
  camera/Android.bp                             |    1 +

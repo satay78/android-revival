@@ -8,6 +8,11 @@ Camera, CameraManager and SurfaceUtils paths that use it. Hand-resolved
 SurfaceUtils.isSurfaceForHwVideoEncoder to the 19.1 side
 (LegacyCameraDevice.isVideoEncoderConsumer).
 
+Based on LineageOS-UL/android_frameworks_base 8b37eef7d535 by Kyle Harrison.
+Includes the same Android.bp javac_shard_size change as
+samsungexynos3475/android_frameworks_base
+9dc910e54b5bf6d3dda7ca8fb99701740f0ef7b7 by lavenly.
+
 UNTESTED: built only; never booted on a tablet.
 ---
  Android.bp                                    |    2 +-
