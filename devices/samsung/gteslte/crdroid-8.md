@@ -2,7 +2,7 @@
 
 This is a build-only recipe for the Samsung Galaxy Tab E 8.0 LTE SM-T377W. It describes how to build an unofficial crDroid 8 package (Android 12.1) from public sources, separately supplied proprietary files and text patches. It does not flash a device, produce a release signature or claim support for another variant. The recipe uses the AOSP test key for packaging and includes no ADB pre-authorization key. Read the [Tab E overview](README.md) first; the earlier [LineageOS 17.1 recipe](lineage-17.1.md) is the model for this one.
 
-**Status: cr8a18 r9, a separate build-only experiment with a UTC-pinned build identity.** It is not a release and it is not the r8 recipe. No r8 result and no result of any earlier round is credited to it. The build and clean-host rebuild (W3) have not run for this source set, and earlier results do not validate this recipe or its output.
+**Status: cr8a18 r10, a separate build-only experiment with a UTC-pinned build identity.** It is not a release and it is not the r8 recipe. No r8 result and no result of any earlier round is credited to it. r9 compiled successfully and G6 failed on padding before compare; r10 has no rebuild or comparison yet. Earlier results do not validate this recipe or its output.
 
 The recipe records these inputs:
 
@@ -331,7 +331,7 @@ fi
 
 ## 5. Build with the UTC-pinned build identity
 
-The identity is taken once, at the start of the block, from a single host-clock read: `BDT` is that epoch and must be exactly ten digits, `BUILD_DATETIME` is `BDT`, `D` is its UTC date, `BUILD_NUMBER` is `satay78.<D>`, `KBUILD_BUILD_TIMESTAMP` is derived from `BDT` alone and must round-trip to it, and build user and host are `satay78`. `D`, `BUILD_NUMBER` and the timestamp text come only from `BDT`; the clock is not read again, and `BDT` is written to `build-identity.txt` for §6. `CR_VERSION` `8.20-satay78` comes from the `vendor/lineage` patch, so the expected `LINEAGE_VERSION` is exactly `crDroidAndroid-12.1-<D>-gteslte-v8.20-satay78`. Patch 0013 takes the date in that string from `BUILD_DATETIME` in the environment, with no wall-clock fallback: the build fails if it is unset or not ten digits, so the package date does not depend on when the build runs. The block has no scheduling guard: it does not look at the time of day or at the time left in the UTC day, and it fails closed instead. It sets `TZ=UTC` (the build runs under `env -i`), stops before the build unless `LINEAGE_VERSION` equals the full expected value, and after the build checks separately the identity properties in the target-files `SYSTEM/build.prop` and the OTA metadata of the install package against `BDT`, `BUILD_NUMBER` and the same expected value. Any disagreement stops the run. This differs from the earlier recipes, which pinned `BUILD_DATETIME` to the recorded time of a release build. The compiler cache is off. The block builds `target-files-package` and `otatools-package`, then cuts the install package from that target-files with the AOSP test key. It is a build-only experiment, unsigned for release.
+The identity is taken once, at the start of the block, from a single host-clock read: `BDT` is that epoch and must be exactly ten digits, `BUILD_DATETIME` is `BDT`, `D` is its UTC date, `BUILD_NUMBER` is `satay78.<D>`, `KBUILD_BUILD_TIMESTAMP` is derived from `BDT` alone, with the day of the month unpadded (`Fri Jan 1 00:00:00 UTC 2027`, never `Fri Jan  1 ...`), and must round-trip to it, and build user and host are `satay78`. `D`, `BUILD_NUMBER` and the timestamp text come only from `BDT`; the clock is not read again, and `BDT` is written to `build-identity.txt` for §6. `CR_VERSION` `8.20-satay78` comes from the `vendor/lineage` patch, so the expected `LINEAGE_VERSION` is exactly `crDroidAndroid-12.1-<D>-gteslte-v8.20-satay78`. Patch 0013 takes the date in that string from `BUILD_DATETIME` in the environment, with no wall-clock fallback: the build fails if it is unset or not ten digits, so the package date does not depend on when the build runs. The block has no scheduling guard: it does not look at the time of day or at the time left in the UTC day, and it fails closed instead. It sets `TZ=UTC` (the build runs under `env -i`), stops before the build unless `LINEAGE_VERSION` equals the full expected value, and after the build checks separately the identity properties in the target-files `SYSTEM/build.prop` and the OTA metadata of the install package against `BDT`, `BUILD_NUMBER` and the same expected value. Any disagreement stops the run. This differs from the earlier recipes, which pinned `BUILD_DATETIME` to the recorded time of a release build. The compiler cache is off. The block builds `target-files-package` and `otatools-package`, then cuts the install package from that target-files with the AOSP test key. It is a build-only experiment, unsigned for release.
 
 ```bash
 set -euo pipefail
@@ -354,8 +354,12 @@ if [[ ! "$D" =~ ^[0-9]{8}$ ]] || [ "$(LC_ALL=C date -u -d "@$BDT" +%s)" != "$BDT
   exit 1
 fi
 BNUM="satay78.$D"
-KTS=$(LC_ALL=C TZ=UTC date -u -d "@$BDT" '+%a %b %e %H:%M:%S UTC %Y')
+KTS=$(LC_ALL=C TZ=UTC date -u -d "@$BDT" '+%a %b %-d %H:%M:%S UTC %Y')
 test "$(LC_ALL=C date -u -d "$KTS" +%s)" = "$BDT"
+if [[ ! "$KTS" =~ ^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\ (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\ ([1-9]|[12][0-9]|3[01])\ [0-9]{2}:[0-9]{2}:[0-9]{2}\ UTC\ [0-9]{4}$ ]]; then
+  printf 'KBUILD_BUILD_TIMESTAMP is not the canonical unpadded form: %s\n' "$KTS" >&2
+  exit 1
+fi
 LV="crDroidAndroid-12.1-$D-gteslte-v8.20-satay78"
 OUT_DIR="$WORKSPACE/out"
 if [ -e "$OUT_DIR" ] || [ -L "$OUT_DIR" ]; then
@@ -432,7 +436,7 @@ if [[ ! "$BDT" =~ ^[1-9][0-9]{9}$ ]]; then
   exit 1
 fi
 D=$(LC_ALL=C date -u -d "@$BDT" +%Y%m%d)
-KTS=$(LC_ALL=C TZ=UTC date -u -d "@$BDT" '+%a %b %e %H:%M:%S UTC %Y')
+KTS=$(LC_ALL=C TZ=UTC date -u -d "@$BDT" '+%a %b %-d %H:%M:%S UTC %Y')
 PRODUCT_OUT="$WORKSPACE/out/target/product/gteslte"
 test -d "$PRODUCT_OUT" && test ! -L "$PRODUCT_OUT"
 test -f "$PRODUCT_OUT/boot.img" && test -f "$PRODUCT_OUT/recovery.img"
@@ -460,19 +464,19 @@ sha256sum "$ZIP" "$PRODUCT_OUT/boot.img" "$PRODUCT_OUT/recovery.img"
 
 ## Validated result and evidence record
 
-No cr8a18 r9 build result is recorded. W3 runs this guide on a clean host using this repository and the 13 named private files. A build result does not establish boot, hardware behavior, release signing or recovery. Record device results only for the exact artifact tested.
+No cr8a18 r10 build result is recorded: r9 compiled successfully and G6 failed on padding before compare, and r10 has no rebuild or comparison yet. W3 runs this guide on a clean host using this repository and the 13 named private files. A build result does not establish boot, hardware behavior, release signing or recovery. Record device results only for the exact artifact tested.
 
 ```text
 Device / codename: SM-T377W (gteslte)
-Android / ROM / round: Android 12.1 / crDroid 8 / cr8a18 r9 build-only experiment (UTC-pinned build identity; not a release; no r8 result credited)
+Android / ROM / round: Android 12.1 / crDroid 8 / cr8a18 r10 build-only experiment (UTC-pinned build identity; not a release; no r8 result credited)
 Source access: restricted or unavailable: 13 named stock/vendor files
 Manifest and revisions: manifests/crdroid-8/gteslte-cr8a16-pinned.xml (SHA-256 e17e3ee7882c4f42ca882326b3c94aab8f8e9b80ee62b94f4b840f12b470fa4e); series SHA-256 82c137b099cc16b5c59b36f72b2b26c8a100c082bd5c04c7c45aa03b41aec0d7; vendor base 85b273169fc6c1a7eb784af0be31bbd12a0025e8; patch order: series order, applied with git apply --index
 Vendor assembly: not run for cr8a18; expected tree 02ef7c4746044ac9a928a39f69dafb030ec5d1a0, 87 files
-Build result: not run
-Artifact: none
-Output match: not compared; no matching cr8a18 reference artifact
+Build result: r9 compiled successfully; r10 not rebuilt
+Artifact: none credited
+Output match: not compared; r9 G6 failed on padding before compare, r10 has no comparison yet, no matching cr8a18 reference artifact
 Runtime: not tested
-Open checks: build, W3 rebuild and comparison, boot and hardware
+Open checks: r10 rebuild and comparison, W3 rebuild, boot and hardware
 Recovery: not tested
 ```
 
