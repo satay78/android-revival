@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- crDroid 8 (Android 12.1) SM-T377W gteslte cr8a18 release recipe. The three satay78 device and kernel forks use full commit SHAs and the upstream tag crdroid-8-gteslte-cr8a18. The ADB pin preserves legacy USB transport and restores the upstream rooted debugging default. The vendor base and the patch series are unchanged. -->
+<!-- crDroid 8 (Android 12.1) SM-T377W gteslte cr8a19 r11 recipe. The three satay78 device and kernel forks use full commit SHAs and the upstream tag crdroid-8-gteslte-cr8a19. The gteslte fork includes the media-UID overlay; the camera provider and service changes are applied from the series. -->
 <manifest>
   <remote name="github" fetch="https://github.com" />
   <remote name="gitlab" fetch="https://gitlab.com" />
@@ -1201,9 +1201,9 @@
   <project path="packages/modules/adb" name="satay78/android_packages_modules_adb" remote="github" revision="4b6d42b69472bd84c2d359f72a92ca04f18c88f2" clone-depth="1" />
   <project path="system/bpf" name="samsungexynos3475/android_system_bpf" remote="github" revision="4227782eff5fa28d50f335f3ca34664dc3b22a68" clone-depth="1" />
   <project path="system/netd" name="samsungexynos3475/android_system_netd" remote="github" revision="3fac3076e2774c4470973ac699f6c6759b3a88e1" clone-depth="1" />
-  <project path="device/samsung/gteslte" name="satay78/android_device_samsung_gteslte" remote="github" revision="02d719efd191a5e669db16ff72d9bb310c06f357" upstream="refs/tags/crdroid-8-gteslte-cr8a18" clone-depth="1" />
-  <project path="device/samsung/universal3475-common" name="satay78/android_device_samsung_universal3475-common" remote="github" revision="1a2a060ef7945b9f02f4d935c9b769228eda9c2f" upstream="refs/tags/crdroid-8-gteslte-cr8a18" clone-depth="1" />
-  <project path="kernel/samsung/universal3475" name="satay78/android_kernel_samsung_universal3475" remote="github" revision="350b87f36dea10dd20c905bfe094c319c9e47b4b" upstream="refs/tags/crdroid-8-gteslte-cr8a18" clone-depth="1" />
+  <project path="device/samsung/gteslte" name="satay78/android_device_samsung_gteslte" remote="github" revision="701bbcef048bbc8002e8e90a8d2c548d9dad4110" upstream="refs/tags/crdroid-8-gteslte-cr8a19" clone-depth="1" />
+  <project path="device/samsung/universal3475-common" name="satay78/android_device_samsung_universal3475-common" remote="github" revision="1a2a060ef7945b9f02f4d935c9b769228eda9c2f" upstream="refs/tags/crdroid-8-gteslte-cr8a19" clone-depth="1" />
+  <project path="kernel/samsung/universal3475" name="satay78/android_kernel_samsung_universal3475" remote="github" revision="350b87f36dea10dd20c905bfe094c319c9e47b4b" upstream="refs/tags/crdroid-8-gteslte-cr8a19" clone-depth="1" />
   <project path="vendor/samsung/gteslte" name="satay78/proprietary_vendor_samsung_gteslte" remote="github" revision="85b273169fc6c1a7eb784af0be31bbd12a0025e8" clone-depth="1" />
   <project path="vendor/samsung" name="satay78/proprietary_vendor_samsung" remote="github" revision="78e1613093a31d6206fb76cb70c569487df78720" clone-depth="1" />
   <project path="hardware/samsung" name="samsungexynos3475/android_hardware_samsung" remote="github" revision="027802b039b8c12fc213ff8c9d07a2d30a06179e" clone-depth="1" />

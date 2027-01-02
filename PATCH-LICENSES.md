@@ -12,9 +12,14 @@ This file records the license and provenance of the text patches in this reposit
 
 Both modified files carry an Apache License, Version 2.0 header at the base commit: `Android.mk` lines 1-14 (Copyright (C) 2016 The CyanogenMod Project; Copyright (C) 2017-2021 The LineageOS Project) and `gteslte-vendor.mk` lines 1-13 (Copyright (C) 2017-2021 The LineageOS Project). The patch leaves those headers unchanged.
 
-## Tab E crDroid 8 (gteslte cr8a16)
+## Tab E crDroid 8 (gteslte cr8a19 r11)
 
-Each patch in this section is the `git format-patch --zero-commit` output of the source commit named in its row, over the base commit named in its row. The mail header names the author, James Cheng, with a GitHub noreply address. The recipe applies the patches with `git apply --index` (`tools/verify.py checkout gteslte-crdroid8 --apply`) and checks each project's resulting tree against `expected_tree` in [`gteslte-cr8a16-series.tsv`](manifests/crdroid-8/gteslte-cr8a16-series.tsv). No patch touches a license header or a NOTICE file. The vendor makefile patch changes the four text makefiles of the public vendor base only; it carries no Samsung binary, and this file grants no right to the 13 named stock and vendor files a recipe step asks you to supply.
+The mail patches retain their author headers. The recipe applies them in series order with `git apply --index` and verifies each resulting tree against [`gteslte-cr8a16-series.tsv`](manifests/crdroid-8/gteslte-cr8a16-series.tsv). The gteslte media-UID overlay is part of the tagged fork and is not one of these patches. No patch touches a license header or NOTICE. The vendor patch changes four text makefiles only and carries no Samsung binaries or rights to vendor files.
+
+New camera patches (the series lists the source commit and SHA-256 for each):
+
+- [HAL1 callback transport](patches/crdroid-8/gteslte-cr8a16/hardware/interfaces/0001-hal1-callback-transport.patch), James Cheng, `camera/device/1.0/default/CameraDevice.cpp`, Apache-2.0. The patch records the AOSP change by Yin-Chia Yeh and the relevant Exynos precedents.
+- [CameraService provider transport](patches/crdroid-8/gteslte-cr8a16/frameworks/av/0002-cameraservice-provider-transport.patch), James Cheng, `services/camera/libcameraservice/device1/CameraHardwareInterface.cpp`, Apache-2.0. Applies after the existing HAL1 support patch.
 
 | Patch | SHA-256 | Modified files | Base | Author | Source commits | License |
 |---|---|---|---|---|---|---|

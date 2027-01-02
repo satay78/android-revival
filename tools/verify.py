@@ -73,16 +73,16 @@ CR8_SERIES = "manifests/crdroid-8/gteslte-cr8a16-series.tsv"
 CR8_VENDOR_LISTING = "manifests/crdroid-8/gteslte-cr8a16-vendor-tree.tsv"
 CR8_PATCH_ROOT = "patches/crdroid-8/gteslte-cr8a16"
 CR8_PROJECTS = 1157
-CR8_PATCHES = 25
-CR8_PATCHED_PROJECTS = 11
-CR8_TAG = "refs/tags/crdroid-8-gteslte-cr8a18"
+CR8_PATCHES = 27
+CR8_PATCHED_PROJECTS = 12
+CR8_TAG = "refs/tags/crdroid-8-gteslte-cr8a19"
 CR8_ADB_PATH = "packages/modules/adb"
 CR8_ADB_URL = "https://github.com/satay78/android_packages_modules_adb"
 CR8_ADB_SHA = "4b6d42b69472bd84c2d359f72a92ca04f18c88f2"
 CR8_ADB_TREE = "fdc9517f107e66148305bd157c18f7b2fa8d8251"
 # The three satay78 forks: pinned by full commit SHA (manifest revision); the build tag is upstream= only.
 CR8_TAGGED = {
-    "device/samsung/gteslte": ("https://github.com/satay78/android_device_samsung_gteslte", "02d719efd191a5e669db16ff72d9bb310c06f357"),
+    "device/samsung/gteslte": ("https://github.com/satay78/android_device_samsung_gteslte", "701bbcef048bbc8002e8e90a8d2c548d9dad4110"),
     "device/samsung/universal3475-common": ("https://github.com/satay78/android_device_samsung_universal3475-common", "1a2a060ef7945b9f02f4d935c9b769228eda9c2f"),
     "kernel/samsung/universal3475": ("https://github.com/satay78/android_kernel_samsung_universal3475", "350b87f36dea10dd20c905bfe094c319c9e47b4b"),
 }
@@ -373,7 +373,7 @@ def cr8_inputs(root: pathlib.Path) -> dict[str, object]:
             fail(f"vendor pin mismatch: {path}")
     rows = read_series(root / CR8_SERIES)
     if len(rows) != CR8_PATCHES:
-        fail(f"expected {CR8_PATCHES} patches, found {len(rows)}")
+        fail(f"expected {CR8_PATCHES} patch rows, found {len(rows)}")
     by_project: dict[str, list[tuple[int, dict[str, str], pathlib.Path]]] = {}
     seen: set[str] = set()
     for row in rows:
@@ -552,7 +552,7 @@ def verify_cr8_checkout(workspace: pathlib.Path, data: dict[str, object], apply:
             fields = line.split("\t", 1)
             if len(fields) == 2:
                 refs[fields[1]] = fields[0]
-        if refs.get(CR8_TAG + "^{}") != fork_sha or CR8_TAG not in refs:
+        if refs.get(CR8_TAG + "^{}") != fork_sha or not SHA.fullmatch(refs.get(CR8_TAG, "")) or refs[CR8_TAG] == fork_sha:
             fail(f"build tag {CR8_TAG} does not peel to the pinned SHA: {path}")
     by_project = data["by_project"]
     assert isinstance(by_project, dict)
@@ -592,7 +592,7 @@ def verify_cr8_checkout(workspace: pathlib.Path, data: dict[str, object], apply:
             if tree != entries[0][1]["expected_tree"]:
                 fail(f"temporary applied tree mismatch: {path}")
     if not apply:
-        print(f"Preflight passed for all {CR8_PATCHES} patches; no checkout files were modified.")
+        print(f"Preflight passed for all {CR8_PATCHES} patch rows; no checkout files were modified.")
         return
     for path, entries in by_project.items():
         project = workspace / path

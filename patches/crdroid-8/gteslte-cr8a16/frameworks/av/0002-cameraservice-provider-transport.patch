@@ -1,0 +1,131 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 22:09:25 +0000
+Subject: [PATCH] cameraservice: handle HAL1 transport errors during teardown
+
+After the camera provider dies during recording teardown, mediaserver
+also aborts and camera access can be lost. Disconnect calls
+disableMsgType on the dead provider, then drops DEAD_OBJECT; other
+teardown and frame-release calls carry the same unchecked return.
+
+Check the HIDL transport result before discarding it or translating
+cancelPicture's HAL status. Continue local disconnect and frame-resource
+cleanup without aborting mediaserver. Return DEAD_OBJECT for provider
+death, and FAILED_TRANSACTION for other cancelPicture transport errors.
+
+Tested: cr8a19i on the SM-T377W completed 40 recording stops without a crash. A single forced provider SIGKILL with front preview open started a new provider process without restarting mediaserver. Both cameras and allowed user 0 were present within 5 seconds, front preview reopened, and the tablet stayed on the same boot.
+---
+ .../device1/CameraHardwareInterface.cpp       | 39 +++++++++++++------
+ 1 file changed, 28 insertions(+), 11 deletions(-)
+
+diff --git a/services/camera/libcameraservice/device1/CameraHardwareInterface.cpp b/services/camera/libcameraservice/device1/CameraHardwareInterface.cpp
+index 9d6aeec..bdc26cf 100644
+--- a/services/camera/libcameraservice/device1/CameraHardwareInterface.cpp
++++ b/services/camera/libcameraservice/device1/CameraHardwareInterface.cpp
+@@ -26,11 +26,20 @@ using namespace hardware::camera::device::V1_0;
+ using namespace hardware::camera::common::V1_0;
+ using hardware::hidl_handle;
+ 
++template <typename T>
++static bool checkCameraTransport(const char* operation, const hardware::Return<T>& ret) {
++    if (ret.isOk()) {
++        return true;
++    }
++    ALOGW("HAL1 provider transport failed (%s): %s", operation, ret.description().c_str());
++    return false;
++}
++
+ CameraHardwareInterface::~CameraHardwareInterface()
+ {
+     ALOGI("Destroying camera %s", mName.string());
+     if (mHidlDevice != nullptr) {
+-        mHidlDevice->close();
++        checkCameraTransport("close", mHidlDevice->close());
+         mHidlDevice.clear();
+         cleanupCirculatingBuffers();
+     }
+@@ -493,7 +502,7 @@ void CameraHardwareInterface::disableMsgType(int32_t msgType)
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        mHidlDevice->disableMsgType(msgType);
++        checkCameraTransport(__FUNCTION__, mHidlDevice->disableMsgType(msgType));
+     }
+ }
+ 
+@@ -520,7 +529,7 @@ void CameraHardwareInterface::stopPreview()
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        mHidlDevice->stopPreview();
++        checkCameraTransport(__FUNCTION__, mHidlDevice->stopPreview());
+     }
+ }
+ 
+@@ -560,7 +569,7 @@ void CameraHardwareInterface::stopRecording()
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        mHidlDevice->stopRecording();
++        checkCameraTransport(__FUNCTION__, mHidlDevice->stopRecording());
+     }
+ }
+ 
+@@ -595,14 +604,17 @@ void CameraHardwareInterface::releaseRecordingFrame(const sp<IMemory>& mem)
+                 // Caching the handle here because md->pHandle will be subject to HAL's edit
+                 native_handle_t* nh = md->pHandle;
+                 hidl_handle frame = nh;
+-                mHidlDevice->releaseRecordingFrameHandle(heapId, bufferIndex, frame);
++                checkCameraTransport(__FUNCTION__,
++                        mHidlDevice->releaseRecordingFrameHandle(heapId, bufferIndex, frame));
+                 native_handle_close(nh);
+                 native_handle_delete(nh);
+             } else {
+-                mHidlDevice->releaseRecordingFrame(heapId, bufferIndex);
++                checkCameraTransport(__FUNCTION__,
++                        mHidlDevice->releaseRecordingFrame(heapId, bufferIndex));
+             }
+         } else {
+-            mHidlDevice->releaseRecordingFrame(heapId, bufferIndex);
++            checkCameraTransport(__FUNCTION__,
++                    mHidlDevice->releaseRecordingFrame(heapId, bufferIndex));
+         }
+     }
+ }
+@@ -637,7 +649,9 @@ void CameraHardwareInterface::releaseRecordingFrameBatch(const std::vector<sp<IM
+         }
+     }
+ 
+-    mHidlDevice->releaseRecordingFrameHandleBatch(msgs);
++    if (mHidlDevice != nullptr) {
++        checkCameraTransport(__FUNCTION__, mHidlDevice->releaseRecordingFrameHandleBatch(msgs));
++    }
+ 
+     for (auto& msg : msgs) {
+         native_handle_t* nh = const_cast<native_handle_t*>(msg.frameData.getNativeHandle());
+@@ -680,8 +694,11 @@ status_t CameraHardwareInterface::cancelPicture()
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        return CameraProviderManager::mapToStatusT(
+-                mHidlDevice->cancelPicture());
++        const auto ret = mHidlDevice->cancelPicture();
++        if (!checkCameraTransport(__FUNCTION__, ret)) {
++            return ret.isDeadObject() ? DEAD_OBJECT : FAILED_TRANSACTION;
++        }
++        return CameraProviderManager::mapToStatusT(ret);
+     }
+     return INVALID_OPERATION;
+ }
+@@ -729,7 +746,7 @@ status_t CameraHardwareInterface::sendCommand(int32_t cmd, int32_t arg1, int32_t
+ void CameraHardwareInterface::release() {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        mHidlDevice->close();
++        checkCameraTransport("close", mHidlDevice->close());
+         mHidlDevice.clear();
+     }
+ }
+-- 
+2.56.1
+

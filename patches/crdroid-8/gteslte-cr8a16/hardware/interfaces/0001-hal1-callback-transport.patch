@@ -1,0 +1,97 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 22:09:25 +0000
+Subject: [PATCH] camera: check HAL1 callback transport status
+
+Stopping a rear recording can save a decodable clip and still kill the
+camera provider. An in-flight HAL1 timestamp callback can race teardown;
+discarding its failed HIDL Return<void> aborts the provider.
+
+Check and log the transport result for each callback send, including
+timestamp sends and batches. Do not retry or return buffers from the
+callback thread: transport failure does not prove non-delivery, and
+stop may own the device lock.
+
+The unchecked timestamp send came from Yin-Chia Yeh's AOSP change
+248ed700fed7e682eddf3d0607592eb5f3a3fb1a. The Exynos3475 stop gate
+and metadata proxy originated with lavenly (bf01ffa4a1af, a84961a1d68b).
+Sean Hoyt's Exynos5420 wrapper (fc067b9ce8b4) differs, and Tobias
+Gunkel's Exynos3470 fix (84566622de0d) handles allocation, not stop.
+Neither supplies this transport fix.
+
+Tested: cr8a19i on the SM-T377W. All 30 rear 720p recording stops saved; the callback transport check caught late-frame failures on stops 9, 14 and 29. All 10 front 640x480 recording stops saved. No crashes across the 40 stops.
+---
+ camera/device/1.0/default/CameraDevice.cpp | 25 ++++++++++++++--------
+ 1 file changed, 16 insertions(+), 9 deletions(-)
+
+diff --git a/camera/device/1.0/default/CameraDevice.cpp b/camera/device/1.0/default/CameraDevice.cpp
+index f033cec..bf04945 100644
+--- a/camera/device/1.0/default/CameraDevice.cpp
++++ b/camera/device/1.0/default/CameraDevice.cpp
+@@ -415,11 +415,18 @@ void CameraDevice::sPutMemory(camera_memory_t *data) {
+ }
+ 
+ // Callback forwarding methods
++static void checkCallback(const char* callback, const Return<void>& ret) {
++    if (!ret.isOk()) {
++        ALOGW("HAL1 callback transport failed (%s): %s", callback, ret.description().c_str());
++    }
++}
++
+ void CameraDevice::sNotifyCb(int32_t msg_type, int32_t ext1, int32_t ext2, void *user) {
+     ALOGV("%s", __FUNCTION__);
+     CameraDevice* object = static_cast<CameraDevice*>(user);
+     if (object->mDeviceCallback != nullptr) {
+-        object->mDeviceCallback->notifyCallback((NotifyCallbackMsg) msg_type, ext1, ext2);
++        checkCallback("notifyCallback",
++                object->mDeviceCallback->notifyCallback((NotifyCallbackMsg) msg_type, ext1, ext2));
+     }
+ }
+ 
+@@ -494,8 +501,8 @@ void CameraDevice::sDataCb(int32_t msg_type, const camera_memory_t *data, unsign
+                }
+            }
+            CameraHeapMemory* mem = static_cast<CameraHeapMemory *>(data->handle);
+-           object->mDeviceCallback->dataCallback(
+-                   (DataCallbackMsg) msg_type, mem->handle.mId, index, hidlMetadata);
++           checkCallback("dataCallback", object->mDeviceCallback->dataCallback(
++                   (DataCallbackMsg) msg_type, mem->handle.mId, index, hidlMetadata));
+ #ifdef QTI_CAMERA_DEVICE
+        }
+ #endif
+@@ -512,8 +519,8 @@ void CameraDevice::handleCallbackTimestamp(
+     }
+ 
+     if (batchSize == 0) { // non-batch mode
+-        mDeviceCallback->handleCallbackTimestamp(
+-                (DataCallbackMsg) msg_type, handle, memId, index, timestamp);
++        checkCallback("handleCallbackTimestamp", mDeviceCallback->handleCallbackTimestamp(
++                (DataCallbackMsg) msg_type, handle, memId, index, timestamp));
+     } else { // batch mode
+         Mutex::Autolock _l(mBatchLock);
+         size_t inflightSize = mInflightBatch.size();
+@@ -528,8 +535,8 @@ void CameraDevice::handleCallbackTimestamp(
+ 
+         // Send batched frames to camera framework
+         if (mInflightBatch.size() >= batchSize) {
+-            mDeviceCallback->handleCallbackTimestampBatch(
+-                    (DataCallbackMsg) mBatchMsgType, mInflightBatch);
++            checkCallback("handleCallbackTimestampBatch", mDeviceCallback->handleCallbackTimestampBatch(
++                    (DataCallbackMsg) mBatchMsgType, mInflightBatch));
+             mInflightBatch.clear();
+         }
+     }
+@@ -562,8 +569,8 @@ void CameraDevice::sDataCbTimestamp(nsecs_t timestamp, int32_t msg_type,
+ 
+     if (object->mDeviceCallback != nullptr) {
+         if (handle == nullptr) {
+-            object->mDeviceCallback->dataCallbackTimestamp(
+-                    (DataCallbackMsg) msg_type, mem->handle.mId, index, timestamp);
++            checkCallback("dataCallbackTimestamp", object->mDeviceCallback->dataCallbackTimestamp(
++                    (DataCallbackMsg) msg_type, mem->handle.mId, index, timestamp));
+         } else {
+             object->handleCallbackTimestamp(timestamp, msg_type, mem->handle.mId, index, handle);
+         }
+-- 
+2.56.1
+
