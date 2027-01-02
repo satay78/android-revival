@@ -1,0 +1,513 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: James Cheng <5883812+JamesZYCheng@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 21:18:18 -0500
+Subject: [PATCH] camera: handle remaining HAL1 transport failures
+
+Recording stops and preview teardown could still abort when HAL1 calls
+returned transport errors. Memory allocation failed after the process
+ran out of file descriptors.
+
+Check the remaining callback and allocator results, reject invalid
+memory registrations, and keep local cleanup on failure. Return preview
+errors rather than aborting the provider.
+
+Tested: cr8a20i-r3 kept one provider through 104 saved clips with no
+HAL1 transport warnings. After the provider was ended with the front
+preview open, a new provider reopened it without a tablet restart.
+---
+ camera/device/1.0/default/CameraDevice.cpp   | 182 +++++++++++++------
+ camera/device/1.0/default/CameraDevice_1_0.h |   6 +-
+ 2 files changed, 127 insertions(+), 61 deletions(-)
+
+diff --git a/camera/device/1.0/default/CameraDevice.cpp b/camera/device/1.0/default/CameraDevice.cpp
+index bf04945..b04d997 100644
+--- a/camera/device/1.0/default/CameraDevice.cpp
++++ b/camera/device/1.0/default/CameraDevice.cpp
+@@ -17,6 +17,7 @@
+ #define LOG_TAG "CamDev@1.0-impl"
+ 
+ #include <fcntl.h>
++#include <unistd.h>
+ 
+ #include <hardware/camera.h>
+ #include <hardware/gralloc1.h>
+@@ -39,6 +40,18 @@ using ::android::hardware::graphics::common::V1_0::PixelFormat;
+ 
+ HandleImporter CameraDevice::sHandleImporter;
+ 
++template <class T>
++static bool checkTransport(const char* operation, const Return<T>& ret) {
++    if (ret.isOk()) return true;
++    ALOGW("HAL1 callback transport failed (%s): %s", operation, ret.description().c_str());
++    return false;
++}
++
++template <class T>
++static status_t transportError(const Return<T>& ret) {
++    return ret.isDeadObject() ? DEAD_OBJECT : FAILED_TRANSACTION;
++}
++
+ Status CameraDevice::getHidlStatus(const int& status) {
+     switch (status) {
+         case 0: return Status::OK;
+@@ -76,6 +89,11 @@ status_t CameraDevice::getStatusT(const Status& s)  {
+     return INVALID_OPERATION;
+ }
+ 
++status_t CameraDevice::getStatusT(const Return<Status>& ret, const char* operation) {
++    return checkTransport(operation, ret) ? getStatusT(static_cast<Status>(ret)) :
++            transportError(ret);
++}
++
+ Status CameraDevice::initStatus() const {
+     Mutex::Autolock _l(mLock);
+     Status status = Status::OK;
+@@ -160,8 +178,8 @@ int CameraDevice::sDequeueBuffer(struct preview_stream_ops* w,
+         return BAD_VALUE;
+     }
+ 
+-    Status s;
+-    object->mPreviewCallback->dequeueBuffer(
++    Status s = Status::INTERNAL_ERROR;
++    const auto ret = object->mPreviewCallback->dequeueBuffer(
+         [&](auto status, uint64_t bufferId, const auto& buf, uint32_t strd) {
+             s = status;
+             if (s == Status::OK) {
+@@ -182,7 +200,7 @@ int CameraDevice::sDequeueBuffer(struct preview_stream_ops* w,
+                 *stride = strd;
+             }
+         });
+-    return getStatusT(s);
++    return checkTransport(__FUNCTION__, ret) ? getStatusT(s) : transportError(ret);
+ }
+ 
+ int CameraDevice::sLockBuffer(struct preview_stream_ops*, buffer_handle_t*) {
+@@ -195,8 +213,14 @@ int CameraDevice::sEnqueueBuffer(struct preview_stream_ops* w, buffer_handle_t*
+         ALOGE("%s: camera HAL calling preview ops while there is no preview window!", __FUNCTION__);
+         return INVALID_OPERATION;
+     }
+-    uint64_t bufferId = object->mBufferIdMap.at(buffer);
+-    return getStatusT(object->mPreviewCallback->enqueueBuffer(bufferId));
++    uint64_t bufferId;
++    {
++        Mutex::Autolock _l(object->mLock);
++        auto it = object->mBufferIdMap.find(buffer);
++        if (it == object->mBufferIdMap.end()) return BAD_VALUE;
++        bufferId = it->second;
++    }
++    return getStatusT(object->mPreviewCallback->enqueueBuffer(bufferId), __FUNCTION__);
+ }
+ 
+ int CameraDevice::sCancelBuffer(struct preview_stream_ops* w, buffer_handle_t* buffer) {
+@@ -205,8 +229,14 @@ int CameraDevice::sCancelBuffer(struct preview_stream_ops* w, buffer_handle_t* b
+         ALOGE("%s: camera HAL calling preview ops while there is no preview window!", __FUNCTION__);
+         return INVALID_OPERATION;
+     }
+-    uint64_t bufferId = object->mBufferIdMap.at(buffer);
+-    return getStatusT(object->mPreviewCallback->cancelBuffer(bufferId));
++    uint64_t bufferId;
++    {
++        Mutex::Autolock _l(object->mLock);
++        auto it = object->mBufferIdMap.find(buffer);
++        if (it == object->mBufferIdMap.end()) return BAD_VALUE;
++        bufferId = it->second;
++    }
++    return getStatusT(object->mPreviewCallback->cancelBuffer(bufferId), __FUNCTION__);
+ }
+ 
+ int CameraDevice::sSetBufferCount(struct preview_stream_ops* w, int count) {
+@@ -217,7 +247,7 @@ int CameraDevice::sSetBufferCount(struct preview_stream_ops* w, int count) {
+     }
+ 
+     object->cleanUpCirculatingBuffers();
+-    return getStatusT(object->mPreviewCallback->setBufferCount(count));
++    return getStatusT(object->mPreviewCallback->setBufferCount(count), __FUNCTION__);
+ }
+ 
+ int CameraDevice::sSetBuffersGeometry(struct preview_stream_ops* w,
+@@ -229,8 +259,8 @@ int CameraDevice::sSetBuffersGeometry(struct preview_stream_ops* w,
+     }
+ 
+     object->cleanUpCirculatingBuffers();
+-    return getStatusT(
+-            object->mPreviewCallback->setBuffersGeometry(width, height, (PixelFormat) format));
++    return getStatusT(object->mPreviewCallback->setBuffersGeometry(
++            width, height, (PixelFormat) format), __FUNCTION__);
+ }
+ 
+ int CameraDevice::sSetCrop(struct preview_stream_ops *w,
+@@ -241,7 +271,7 @@ int CameraDevice::sSetCrop(struct preview_stream_ops *w,
+         return INVALID_OPERATION;
+     }
+ 
+-    return getStatusT(object->mPreviewCallback->setCrop(left, top, right, bottom));
++    return getStatusT(object->mPreviewCallback->setCrop(left, top, right, bottom), __FUNCTION__);
+ }
+ 
+ int CameraDevice::sSetTimestamp(struct preview_stream_ops *w, int64_t timestamp) {
+@@ -251,7 +281,7 @@ int CameraDevice::sSetTimestamp(struct preview_stream_ops *w, int64_t timestamp)
+         return INVALID_OPERATION;
+     }
+ 
+-    return getStatusT(object->mPreviewCallback->setTimestamp(timestamp));
++    return getStatusT(object->mPreviewCallback->setTimestamp(timestamp), __FUNCTION__);
+ }
+ 
+ int CameraDevice::sSetUsage(struct preview_stream_ops* w, int usage) {
+@@ -262,7 +292,7 @@ int CameraDevice::sSetUsage(struct preview_stream_ops* w, int usage) {
+     }
+ 
+     object->cleanUpCirculatingBuffers();
+-    return getStatusT(object->mPreviewCallback->setUsage((BufferUsage)usage));
++    return getStatusT(object->mPreviewCallback->setUsage((BufferUsage)usage), __FUNCTION__);
+ }
+ 
+ int CameraDevice::sSetSwapInterval(struct preview_stream_ops *w, int interval) {
+@@ -272,7 +302,7 @@ int CameraDevice::sSetSwapInterval(struct preview_stream_ops *w, int interval) {
+         return INVALID_OPERATION;
+     }
+ 
+-    return getStatusT(object->mPreviewCallback->setSwapInterval(interval));
++    return getStatusT(object->mPreviewCallback->setSwapInterval(interval), __FUNCTION__);
+ }
+ 
+ int CameraDevice::sGetMinUndequeuedBufferCount(
+@@ -288,23 +318,32 @@ int CameraDevice::sGetMinUndequeuedBufferCount(
+         return BAD_VALUE;
+     }
+ 
+-    Status s;
+-    object->mPreviewCallback->getMinUndequeuedBufferCount(
++    Status s = Status::INTERNAL_ERROR;
++    const auto ret = object->mPreviewCallback->getMinUndequeuedBufferCount(
+         [&](auto status, uint32_t cnt) {
+             s = status;
+             if (s == Status::OK) {
+                 *count = cnt;
+             }
+         });
+-    return getStatusT(s);
++    return checkTransport(__FUNCTION__, ret) ? getStatusT(s) : transportError(ret);
+ }
+ 
+ CameraDevice::CameraHeapMemory::CameraHeapMemory(
+     int fd, size_t buf_size, uint_t num_buffers) :
+         mBufSize(buf_size),
+         mNumBufs(num_buffers) {
+-    mHidlHandle = native_handle_create(1,0);
+-    mHidlHandle->data[0] = fcntl(fd, F_DUPFD_CLOEXEC, 0);
++    const int copy = fcntl(fd, F_DUPFD_CLOEXEC, 0);
++    if (copy < 0) {
++        ALOGW("%s: cannot duplicate memory FD: %m", __FUNCTION__);
++        return;
++    }
++    mHidlHandle = native_handle_create(1, 0);
++    if (!mHidlHandle) {
++        ::close(copy);
++        return;
++    }
++    mHidlHandle->data[0] = copy;
+     const size_t pagesize = getpagesize();
+     size_t size = ((buf_size * num_buffers + pagesize-1) & ~(pagesize-1));
+     mHidlHeap = hidl_memory("ashmem", mHidlHandle, size);
+@@ -318,7 +357,8 @@ CameraDevice::CameraHeapMemory::CameraHeapMemory(
+         mNumBufs(num_buffers) {
+     const size_t pagesize = getpagesize();
+     size_t size = ((buf_size * num_buffers + pagesize-1) & ~(pagesize-1));
+-    ashmemAllocator->allocate(size,
++    if (ashmemAllocator == nullptr) return;
++    const auto ret = ashmemAllocator->allocate(size,
+         [&](bool success, const hidl_memory& mem) {
+             if (!success) {
+                 ALOGE("%s: allocating ashmem of %zu bytes failed!",
+@@ -326,10 +366,14 @@ CameraDevice::CameraHeapMemory::CameraHeapMemory(
+                 return;
+             }
+             mHidlHandle = native_handle_clone(mem.handle());
++            if (!mHidlHandle) {
++                ALOGW("%s: cannot clone allocated memory handle", __FUNCTION__);
++                return;
++            }
+             mHidlHeap = hidl_memory("ashmem", mHidlHandle, size);
+         });
+ 
+-    commonInitialization();
++    if (checkTransport("allocate ashmem", ret) && mHidlHandle) commonInitialization();
+ }
+ 
+ void CameraDevice::CameraHeapMemory::commonInitialization() {
+@@ -342,7 +386,9 @@ void CameraDevice::CameraHeapMemory::commonInitialization() {
+         mHidlHandle = nullptr;
+         return;
+     }
+-    mHidlHeapMemData = mHidlHeapMemory->getPointer();
++    const auto ret = mHidlHeapMemory->getPointer();
++    if (!checkTransport("get mapped memory pointer", ret)) return;
++    mHidlHeapMemData = ret;
+     handle.data = mHidlHeapMemData;
+     handle.size = mBufSize * mNumBufs;
+     handle.handle = this;
+@@ -370,25 +416,34 @@ camera_memory_t* CameraDevice::sGetMemory(int fd, size_t buf_size, uint_t num_bu
+         return nullptr;
+     }
+ 
+-    CameraHeapMemory* mem;
+-    if (fd < 0) {
+-        mem = new CameraHeapMemory(object->mAshmemAllocator, buf_size, num_bufs);
+-    } else {
+-        mem = new CameraHeapMemory(fd, buf_size, num_bufs);
++    const size_t pageSize = getpagesize();
++    if (!buf_size || !num_bufs || buf_size > (SIZE_MAX - (pageSize - 1)) / num_bufs) {
++        ALOGE("%s: invalid buffer size/count", __FUNCTION__);
++        return nullptr;
++    }
++    const sp<CameraHeapMemory> mem = fd < 0 ?
++            sp<CameraHeapMemory>::make(object->mAshmemAllocator, buf_size, num_bufs) :
++            sp<CameraHeapMemory>::make(fd, buf_size, num_bufs);
++    if (!mem->mHidlHeapMemData) return nullptr;
++
++    const hidl_handle hidlHandle = mem->mHidlHandle;
++    const auto ret = object->mDeviceCallback->registerMemory(hidlHandle, buf_size, num_bufs);
++    if (!checkTransport("registerMemory", ret)) return nullptr;
++    const MemoryId id = ret;
++    if (id == 0) {
++        ALOGW("%s: client refused memory registration", __FUNCTION__);
++        return nullptr;
+     }
+-    mem->incStrong(mem);
+-    hidl_handle hidlHandle = mem->mHidlHandle;
+-    MemoryId id = object->mDeviceCallback->registerMemory(hidlHandle, buf_size, num_bufs);
+     mem->handle.mId = id;
+-
++    mem->handle.mDevice = object;
+     {
+         Mutex::Autolock _l(object->mMemoryMapLock);
+-        if (object->mMemoryMap.count(id) != 0) {
+-            ALOGE("%s: duplicate MemoryId %d returned by client!", __FUNCTION__, id);
++        if (!object->mMemoryMap.emplace(id, mem.get()).second) {
++            ALOGE("%s: duplicate MemoryId %u returned by client", __FUNCTION__, id);
++            return nullptr;
+         }
+-        object->mMemoryMap[id] = mem;
++        mem->incStrong(mem.get());
+     }
+-    mem->handle.mDevice = object;
+     return &mem->handle;
+ }
+ 
+@@ -402,30 +457,23 @@ void CameraDevice::sPutMemory(camera_memory_t *data) {
+         ALOGE("%s: camera HAL return memory for a null device!", __FUNCTION__);
+         return;
+     }
+-    if (device->mDeviceCallback == nullptr) {
+-        ALOGE("%s: camera HAL return memory while camera is not opened!", __FUNCTION__);
+-        return;
+-    }
+-    device->mDeviceCallback->unregisterMemory(mem->handle.mId);
+     {
+         Mutex::Autolock _l(device->mMemoryMapLock);
+         device->mMemoryMap.erase(mem->handle.mId);
+     }
++    if (device->mDeviceCallback != nullptr) {
++        checkTransport("unregisterMemory", device->mDeviceCallback->unregisterMemory(mem->handle.mId));
++    }
+     mem->decStrong(mem);
+ }
+ 
+ // Callback forwarding methods
+-static void checkCallback(const char* callback, const Return<void>& ret) {
+-    if (!ret.isOk()) {
+-        ALOGW("HAL1 callback transport failed (%s): %s", callback, ret.description().c_str());
+-    }
+-}
+ 
+ void CameraDevice::sNotifyCb(int32_t msg_type, int32_t ext1, int32_t ext2, void *user) {
+     ALOGV("%s", __FUNCTION__);
+     CameraDevice* object = static_cast<CameraDevice*>(user);
+     if (object->mDeviceCallback != nullptr) {
+-        checkCallback("notifyCallback",
++        checkTransport("notifyCallback",
+                 object->mDeviceCallback->notifyCallback((NotifyCallbackMsg) msg_type, ext1, ext2));
+     }
+ }
+@@ -475,8 +523,8 @@ void CameraDevice::sDataCb(int32_t msg_type, const camera_memory_t *data, unsign
+              }
+          }
+          CameraHeapMemory* mem = static_cast<CameraHeapMemory *>(data->handle);
+-         object->mQDeviceCallback->QDataCallback(
+-                 (DataCallbackMsg) msg_type, mem->handle.mId, index, hidlMetadata);
++         checkTransport("QDataCallback", object->mQDeviceCallback->QDataCallback(
++                 (DataCallbackMsg) msg_type, mem->handle.mId, index, hidlMetadata));
+     } else {
+ #endif
+        if (object->mDeviceCallback != nullptr) {
+@@ -501,7 +549,7 @@ void CameraDevice::sDataCb(int32_t msg_type, const camera_memory_t *data, unsign
+                }
+            }
+            CameraHeapMemory* mem = static_cast<CameraHeapMemory *>(data->handle);
+-           checkCallback("dataCallback", object->mDeviceCallback->dataCallback(
++           checkTransport("dataCallback", object->mDeviceCallback->dataCallback(
+                    (DataCallbackMsg) msg_type, mem->handle.mId, index, hidlMetadata));
+ #ifdef QTI_CAMERA_DEVICE
+        }
+@@ -519,7 +567,7 @@ void CameraDevice::handleCallbackTimestamp(
+     }
+ 
+     if (batchSize == 0) { // non-batch mode
+-        checkCallback("handleCallbackTimestamp", mDeviceCallback->handleCallbackTimestamp(
++        checkTransport("handleCallbackTimestamp", mDeviceCallback->handleCallbackTimestamp(
+                 (DataCallbackMsg) msg_type, handle, memId, index, timestamp));
+     } else { // batch mode
+         Mutex::Autolock _l(mBatchLock);
+@@ -535,7 +583,7 @@ void CameraDevice::handleCallbackTimestamp(
+ 
+         // Send batched frames to camera framework
+         if (mInflightBatch.size() >= batchSize) {
+-            checkCallback("handleCallbackTimestampBatch", mDeviceCallback->handleCallbackTimestampBatch(
++            checkTransport("handleCallbackTimestampBatch", mDeviceCallback->handleCallbackTimestampBatch(
+                     (DataCallbackMsg) mBatchMsgType, mInflightBatch));
+             mInflightBatch.clear();
+         }
+@@ -569,7 +617,7 @@ void CameraDevice::sDataCbTimestamp(nsecs_t timestamp, int32_t msg_type,
+ 
+     if (object->mDeviceCallback != nullptr) {
+         if (handle == nullptr) {
+-            checkCallback("dataCallbackTimestamp", object->mDeviceCallback->dataCallbackTimestamp(
++            checkTransport("dataCallbackTimestamp", object->mDeviceCallback->dataCallbackTimestamp(
+                     (DataCallbackMsg) msg_type, mem->handle.mId, index, timestamp));
+         } else {
+             object->handleCallbackTimestamp(timestamp, msg_type, mem->handle.mId, index, handle);
+@@ -722,8 +770,10 @@ Return<Status> CameraDevice::open(const sp<ICameraDeviceCallback>& callback) {
+     initHalPreviewWindow();
+     mDeviceCallback = callback;
+ #ifdef QTI_CAMERA_DEVICE
+-    mQDeviceCallback =
++    const auto cast =
+         vendor::qti::hardware::camera::device::V1_0::IQCameraDeviceCallback::castFrom(callback);
++    mQDeviceCallback = checkTransport("cast QCameraDeviceCallback", cast) ?
++            static_cast<sp<IQCameraDeviceCallback>>(cast) : nullptr;
+     if(mQDeviceCallback == nullptr) {
+         ALOGI("could not cast ICameraDeviceCallback to IQCameraDeviceCallback");
+     }
+@@ -773,6 +823,7 @@ Return<void> CameraDevice::disableMsgType(uint32_t msgType) {
+         ALOGE("%s called while camera is not opened", __FUNCTION__);
+         return Void();
+     }
++    if (msgType & CAMERA_MSG_VIDEO_FRAME) mRecording = false;
+     if (mDevice->ops->disable_msg_type) {
+         mDevice->ops->disable_msg_type(mDevice, msgType);
+     }
+@@ -856,7 +907,9 @@ Return<Status> CameraDevice::startRecording() {
+         return Status::OPERATION_NOT_SUPPORTED;
+     }
+     if (mDevice->ops->start_recording) {
+-        return getHidlStatus(mDevice->ops->start_recording(mDevice));
++        const auto status = getHidlStatus(mDevice->ops->start_recording(mDevice));
++        mRecording = status == Status::OK;
++        return status;
+     }
+     return Status::ILLEGAL_ARGUMENT;
+ }
+@@ -868,6 +921,7 @@ Return<void> CameraDevice::stopRecording() {
+         ALOGE("%s called while camera is not opened", __FUNCTION__);
+         return Void();
+     }
++    mRecording = false;
+     if (mDevice->ops->stop_recording) {
+         mDevice->ops->stop_recording(mDevice);
+     }
+@@ -893,8 +947,10 @@ void CameraDevice::releaseRecordingFrameLocked(
+         ALOGE("%s called while camera is not opened", __FUNCTION__);
+         return;
+     }
++    // The HAL1 client may no longer use or return recording frames after VIDEO_FRAME is disabled.
++    if (!mRecording) return;
+     if (mDevice->ops->release_recording_frame) {
+-        CameraHeapMemory* camMemory;
++        sp<CameraHeapMemory> camMemory;
+         {
+             Mutex::Autolock _l(mMemoryMapLock);
+             auto it = mMemoryMap.find(memId);
+@@ -902,7 +958,7 @@ void CameraDevice::releaseRecordingFrameLocked(
+                 ALOGE("%s unknown memoryId %d", __FUNCTION__, memId);
+                 return;
+             }
+-            camMemory = it->second;
++            camMemory = sp<CameraHeapMemory>(it->second);
+         }
+         if (bufferIndex >= camMemory->mNumBufs) {
+             ALOGE("%s: bufferIndex %d exceeds number of buffers %d",
+@@ -910,9 +966,13 @@ void CameraDevice::releaseRecordingFrameLocked(
+             return;
+         }
+         void *data = ((uint8_t *) camMemory->mHidlHeapMemData) + bufferIndex * camMemory->mBufSize;
+-        if (handle) {
++        if (camMemory->mBufSize == sizeof(VideoNativeHandleMetadata) && mMetadataMode) {
+             VideoNativeHandleMetadata* md = (VideoNativeHandleMetadata*) data;
+             if (md->eType == kMetadataBufferTypeNativeHandleSource) {
++                if (!handle) {
++                    ALOGW("%s: native metadata return without its handle", __FUNCTION__);
++                    return;
++                }
+                 // Input handle will be closed by HIDL transport later, so clone it
+                 // HAL implementation is responsible to close/delete the clone
+                 native_handle_t* clone = native_handle_clone(handle);
+@@ -921,11 +981,14 @@ void CameraDevice::releaseRecordingFrameLocked(
+                     return;
+                 }
+                 md->pHandle = clone;
+-            } else {
+-                ALOGE("%s:Malform VideoNativeHandleMetadata at memId %d, bufferId %d",
++            } else if (handle) {
++                ALOGE("%s: malformed VideoNativeHandleMetadata at memId %d, bufferId %d",
+                         __FUNCTION__, memId, bufferIndex);
+                 return;
+             }
++        } else if (handle) {
++            ALOGW("%s: unexpected frame handle for a non-metadata buffer", __FUNCTION__);
++            return;
+         }
+         mDevice->ops->release_recording_frame(mDevice, data);
+     }
+@@ -1066,6 +1129,7 @@ Return<void> CameraDevice::close() {
+ 
+ void CameraDevice::closeLocked() {
+     ALOGI("Closing camera %s", mCameraId.c_str());
++    mRecording = false;
+     if(mDevice) {
+         int rc = mDevice->common.close(&mDevice->common);
+         if (rc != OK) {
+diff --git a/camera/device/1.0/default/CameraDevice_1_0.h b/camera/device/1.0/default/CameraDevice_1_0.h
+index 2b35a73..c8d7ee0 100644
+--- a/camera/device/1.0/default/CameraDevice_1_0.h
++++ b/camera/device/1.0/default/CameraDevice_1_0.h
+@@ -131,8 +131,8 @@ private:
+ 
+         // Shared memory related members
+         hidl_memory      mHidlHeap;
+-        native_handle_t* mHidlHandle; // contains one shared memory FD
+-        void*            mHidlHeapMemData;
++        native_handle_t* mHidlHandle = nullptr; // contains one shared memory FD
++        void*            mHidlHeapMemData = nullptr;
+         sp<IMemory>      mHidlHeapMemory; // munmap happens in ~IMemory()
+ 
+         CameraMemory handle;
+@@ -179,6 +179,7 @@ private:
+     std::unordered_map<MemoryId, CameraHeapMemory*> mMemoryMap;
+ 
+     bool mMetadataMode = false;
++    bool mRecording = false; // protected by mLock
+ 
+     mutable Mutex mBatchLock;
+     // Start of protection scope for mBatchLock
+@@ -231,6 +232,7 @@ private:
+     // convert conventional HAL status to HIDL Status
+     static Status getHidlStatus(const int&);
+     static status_t getStatusT(const Status& s);
++    static status_t getStatusT(const Return<Status>& s, const char* operation);
+ 
+     Status initStatus() const;
+     void closeLocked();
+-- 
+2.56.1
+

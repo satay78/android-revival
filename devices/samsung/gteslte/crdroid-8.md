@@ -2,12 +2,12 @@
 
 This is a build-only recipe for the Samsung Galaxy Tab E 8.0 LTE SM-T377W. It describes how to build an unofficial crDroid 8 package (Android 12.1) from public sources, separately supplied proprietary files and text patches. It does not flash a device, produce a release signature or claim support for another variant. The recipe uses the AOSP test key for packaging and includes no ADB pre-authorization key. Read the [Tab E overview](README.md) first; the earlier [LineageOS 17.1 recipe](lineage-17.1.md) is the model for this one.
 
-**Status: cr8a19 r11 build-only recipe, with a UTC-pinned build identity.** No earlier build or device verdict carries over.
+**Status: cr8a20 r12 build-only recipe, with a UTC-pinned build identity.** No earlier build or device verdict carries over.
 
 The recipe records these inputs:
 
-- the pinned manifest [`gteslte-cr8a16-pinned.xml`](../../../manifests/crdroid-8/gteslte-cr8a16-pinned.xml) (SHA-256 `8f305ed390df51fcf3d7fb499956bd505147d7f85dc1638188c43bc9d0f3e2c5`);
-- the series [`gteslte-cr8a16-series.tsv`](../../../manifests/crdroid-8/gteslte-cr8a16-series.tsv) (SHA-256 `413f4de5b63a1e1e64d9985e61981a07a04eee99761285b87578295b677e354a`), one row per patch, with the text patches under `patches/crdroid-8/gteslte-cr8a16/`;
+- the pinned manifest [`gteslte-cr8a16-pinned.xml`](../../../manifests/crdroid-8/gteslte-cr8a16-pinned.xml) (SHA-256 `cf9f373e07d3841e488025044fea110ad003df9f2f09df1bb6d9c83d321a4f5b`);
+- the series [`gteslte-cr8a16-series.tsv`](../../../manifests/crdroid-8/gteslte-cr8a16-series.tsv) (SHA-256 `e9e1cf4cf0eca1f5fd30a9c9aa5ebf6f8ca3427ba1230f980c307beb4014661e`), one row per patch, with the text patches under `patches/crdroid-8/gteslte-cr8a16/`;
 - the vendor tree listing [`gteslte-cr8a16-vendor-tree.tsv`](../../../manifests/crdroid-8/gteslte-cr8a16-vendor-tree.tsv) (SHA-256 `f88dce681edbc7d6f40af115b4faaa632644ecb700fd74af5d2d8dfd177f2e07`): path, mode, size and SHA-256 of all 87 files of the assembled `vendor/samsung/gteslte`;
 - [`tools/verify.py`](../../../tools/verify.py), mode `gteslte-crdroid8`.
 
@@ -18,27 +18,27 @@ The recipe records these inputs:
 - Plan about 2.5 hours of wall clock at `-j8` with the compiler cache off (the earlier build measured sync 31 min, tree work 11 min, build 94 min, package 2 min on one host; this host class is not otherwise recorded). The build identity is taken once from the host clock when the build block starts (§5); the recipe has no time-of-day condition.
 - Before syncing, confirm that you are separately licensed and authorized to obtain and use the Samsung proprietary files this device needs. The repository records the source set and names 13 files by path, size and SHA-256; it does not carry them and does not grant a license to them. You supply those 13 files yourself in `PRIVATE_INPUT_DIR`. Do not add ADB keys, private repositories, credentials or private paths to this checkout.
 - This guide deliberately has no install or flash steps.
-- The cr8a19 source set retains a18's USB debugging defaults: off on fresh data (`persist.sys.usb.config=mtp`), ADB host authorization required, and no pre-authorized host key. Rooted debugging is separate: it defaults to off when no setting is saved. Where supported, the owner must explicitly enable **Rooted debugging** in Developer options. Existing saved settings are not reset by the source change. These are source defaults, not device test results.
+- The cr8a20 source set retains a18's USB debugging defaults: off on fresh data (`persist.sys.usb.config=mtp`), ADB host authorization required, and no pre-authorized host key. Rooted debugging is separate: it defaults to off when no setting is saved. Where supported, the owner must explicitly enable **Rooted debugging** in Developer options. Existing saved settings are not reset by the source change. These are source defaults, not device test results.
 
 ## Evidence boundary
 
 This experiment uses these pinned sources and separate inputs:
 
-- **Three satay78 device and kernel forks**, each pinned by full commit SHA as the manifest `revision`, with the device-qualified build tag `crdroid-8-gteslte-cr8a19` as `upstream`:
+- **Three satay78 device and kernel forks**, each pinned by full commit SHA as the manifest `revision`, with the device-qualified build tag `crdroid-8-gteslte-cr8a20` as `upstream`:
   - `kernel/samsung/universal3475` `350b87f36dea10dd20c905bfe094c319c9e47b4b`
   - `device/samsung/gteslte` `701bbcef048bbc8002e8e90a8d2c548d9dad4110`
-  - `device/samsung/universal3475-common` `1a2a060ef7945b9f02f4d935c9b769228eda9c2f`
+  - `device/samsung/universal3475-common` `deb5572459c027eb008d98dc5703abc403fd9e12`
 
-  The annotated tag must peel to these commits. The gteslte commit enables the media-UID overlay for allowed-user delivery after a camera service restart. Restart recovery is not verified by this recipe. No patch applies to any tagged fork.
+  The annotated tag must peel to these commits. The gteslte fork retains the media-UID overlay; the common fork owns the HAL1 recording descriptors outside shared metadata and drops stale translated returns without changing raw-frame passthrough. No patch applies to any tagged fork. Neither runtime behavior is verified by this recipe.
 - **`packages/modules/adb`** from [`satay78/android_packages_modules_adb`](https://github.com/satay78/android_packages_modules_adb) at `4b6d42b69472bd84c2d359f72a92ca04f18c88f2`, tree `fdc9517f107e66148305bd157c18f7b2fa8d8251`. This preserves the legacy USB transport changes and omits the later change that turned rooted debugging on by default. No patch applies to this project.
 - **`vendor/samsung`** at `78e1613093a31d6206fb76cb70c569487df78720`, fetched from `satay78/proprietary_vendor_samsung` (branch `lineage-19.1`, which lists that commit).
 - **`vendor/samsung/gteslte`** at `85b273169fc6c1a7eb784af0be31bbd12a0025e8` (tag `lineage-17.1-rev3` of [`satay78/proprietary_vendor_samsung_gteslte`](https://github.com/satay78/proprietary_vendor_samsung_gteslte), tree `ca423de52b0c5a3a15ebcc206e4fbab6a8e27c06`), the same public base the 17.1 recipe uses. It is the reverted public tip and holds no stock T377W binaries. It is assembled in §3.
-- **27 text patches across 12 projects**, including the vendor makefile patch. The new provider patch checks HAL1 callback transport; the new service patch follows the existing HAL1 restore patch and handles provider transport failures during cleanup. License and provenance per patch: [`PATCH-LICENSES.md`](../../../PATCH-LICENSES.md). `vendor/lineage` keeps its 13 patches, ending with release identity, ADB authentication and deriving `LINEAGE_VERSION` from `BUILD_DATETIME`; its resulting tree stays `3ed7888ef5370cf6ab677165dd6e7c496179d95b`.
+- **29 text patches across 12 projects**, including the vendor makefile patch. Since r11, one provider patch and one camera-service patch check remaining HAL1 transport calls and handle memory registration failures and cleanup. License and provenance per patch: [`PATCH-LICENSES.md`](../../../PATCH-LICENSES.md). `vendor/lineage` keeps its 13 patches, ending with release identity, ADB authentication and deriving `LINEAGE_VERSION` from `BUILD_DATETIME`; its resulting tree stays `3ed7888ef5370cf6ab677165dd6e7c496179d95b`.
 - **13 named private files** you supply (§3).
 
 Every other project is a public upstream pin in the manifest (1,157 projects in all; the manifest has no private or SSH remote). This recipe uses no private bundles, keys or private checkout input. The device-qualified build tag identifies only the three device and kernel pins, not the ADB revision or the complete source set.
 
-cr8a19 is the a18 source set plus the three camera changes. Neither the earlier build nor the internal camera proof is the r11 comparison reference. The unchanged vendor tree pin below is an input check, not a build result.
+cr8a20 is the a19 source set plus the two HAL1 transport increments and the common wrapper fix. It excludes internal FD counters and proof-only build identity changes. An a19 or internal proof build is not the r12 comparison reference. The unchanged vendor tree pin below is an input check, not a build result.
 
 **W3 vendor row.** Public base `85b27316` + the vendor makefile patch + the 64 deletes of §3 + the 13 named files = tree `02ef7c4746044ac9a928a39f69dafb030ec5d1a0` (`git write-tree` of the assembled work tree in a scratch index), 87 files; `git ls-tree -r` of that tree has SHA-256 `bf4a68dc34863effa8269f7fe9a24f0384f9a42c3e8ff4b20e038f2dc90cb2b2`; the per-file path, mode, size and SHA-256 of all 87 files are the vendor listing above. `verify.py vendor` checks the tree and every listing row.
 
@@ -77,8 +77,8 @@ for f in "$MANIFEST" "$SERIES" "$LISTING" "$VENDOR_PATCH" "$REVIVAL_ROOT/tools/v
   fi
 done
 sum_is() { test "$(sha256sum "$1" | awk '{print $1}')" = "$2"; }
-sum_is "$MANIFEST" '8f305ed390df51fcf3d7fb499956bd505147d7f85dc1638188c43bc9d0f3e2c5'
-sum_is "$SERIES" '413f4de5b63a1e1e64d9985e61981a07a04eee99761285b87578295b677e354a'
+sum_is "$MANIFEST" 'cf9f373e07d3841e488025044fea110ad003df9f2f09df1bb6d9c83d321a4f5b'
+sum_is "$SERIES" 'e9e1cf4cf0eca1f5fd30a9c9aa5ebf6f8ca3427ba1230f980c307beb4014661e'
 sum_is "$LISTING" 'f88dce681edbc7d6f40af115b4faaa632644ecb700fd74af5d2d8dfd177f2e07'
 sum_is "$VENDOR_PATCH" '2a4a53174700ff8ee2bafdb47859676a619276e262b17495588e2795ead7ed7c'
 
@@ -427,7 +427,7 @@ BASH
 
 ## 6. Check the produced artifacts
 
-A byte-for-byte rebuild needs the same absolute output path and exact build timestamp (`BUILD_DATETIME`): changing the path changes embedded paths and build IDs even with identical source, so the a19 rebuild check will use the candidate's own output path in a private mount.
+A byte-for-byte rebuild needs the same absolute output path and exact build timestamp (`BUILD_DATETIME`): changing the path changes embedded paths and build IDs even with identical source, so compare at the accepted a20 candidate's path and epoch in a private mount.
 
 ```bash
 set -euo pipefail
@@ -449,6 +449,11 @@ for n in boot recovery; do
 done
 # The kernel carries the pinned build timestamp in the two driver strings the build-stamp commit changed.
 VMLINUX="$PRODUCT_OUT/obj/KERNEL_OBJ/vmlinux"
+grep -a -q -E 'Linux version 3\.10\.108[^[:space:]]* \(satay78@satay78\)' "$VMLINUX"
+if grep -a -q -E 'Linux version 3\.10\.108[^[:space:]]*-dirty' "$VMLINUX"; then
+  printf 'Refusing a -dirty kernel banner\n' >&2
+  exit 1
+fi
 for s in 'Compiled in drivers/net/wireless/bcmdhd_1_77 on ' 'MobiCore Driver, Build: '; do
   all=$(grep -a -o -F "$s" "$VMLINUX" | wc -l)
   stamped=$(grep -a -o -F "$s$KTS" "$VMLINUX" | wc -l)
@@ -466,26 +471,26 @@ sha256sum "$ZIP" "$PRODUCT_OUT/boot.img" "$PRODUCT_OUT/recovery.img"
 
 ## Result reporting
 
-No cr8a19 r11 build result is recorded. Run this guide on a clean host using this repository and the 13 named private files. A build result does not establish boot, hardware behavior, release signing or recovery. Record device results only for the exact artifact tested.
+No cr8a20 r12 build result is recorded. Run this guide on a clean host using this repository and the 13 named private files. A build result does not establish boot, hardware behavior, release signing or recovery. Record device results only for the exact artifact tested.
 
 ```text
 Device / codename: SM-T377W (gteslte)
-Android / ROM / round: Android 12.1 / crDroid 8 / cr8a19 r11 (UTC-pinned build identity; not a release)
+Android / ROM / round: Android 12.1 / crDroid 8 / cr8a20 r12 (UTC-pinned build identity; not a release)
 Source access: restricted or unavailable: 13 named stock/vendor files
 Manifest and revisions: pinned XML and series SHA-256 above; vendor base 85b273169fc6c1a7eb784af0be31bbd12a0025e8; patch order: series order.
-Vendor assembly: not run for cr8a19 r11; expected tree 02ef7c4746044ac9a928a39f69dafb030ec5d1a0, 87 files
+Vendor assembly: not run for cr8a20 r12; expected tree 02ef7c4746044ac9a928a39f69dafb030ec5d1a0, 87 files
 Build result: not run
 Artifact: none credited
-Output match: not compared; use a hash-pinned unsigned a19 candidate as the reference
+Output match: not compared; use a hash-pinned unsigned a20 candidate as the reference
 Runtime: not tested
-Open checks: r11 public rebuild and comparison, boot and hardware on the intended artifact
+Open checks: r12 public rebuild and comparison, boot and hardware on the intended artifact
 Recovery: not tested
 ```
 
 ## Diagnostics and evidence boundary
 
 - **`verify.py inputs` rejects a private file:** the size or SHA-256 differs from the table in §3. Do not substitute another file or edit the listing.
-- **`verify.py checkout` fails the tag check:** the annotated build tag `crdroid-8-gteslte-cr8a19` is missing from a fork or does not peel to the pinned commit. Stop; do not fetch a branch instead.
+- **`verify.py checkout` fails the tag check:** the annotated build tag `crdroid-8-gteslte-cr8a20` is missing from a fork or does not peel to the pinned commit. Stop; do not fetch a branch instead.
 - **`verify.py checkout` fails on a dirty tree:** the workspace is not fresh. Start again in a new `WORKSPACE`.
 - **`verify.py vendor` fails:** compare the assembled tree with the listing by path, mode, size and SHA-256 (the tool names the first differing file). A leftover file from an earlier attempt also fails it; reassemble in a fresh workspace.
 - **The build stops on a missing Samsung blob:** check that §3 completed, including `verify.py vendor`, in this workspace. Never substitute files other than the 13 named ones.

@@ -73,9 +73,9 @@ CR8_SERIES = "manifests/crdroid-8/gteslte-cr8a16-series.tsv"
 CR8_VENDOR_LISTING = "manifests/crdroid-8/gteslte-cr8a16-vendor-tree.tsv"
 CR8_PATCH_ROOT = "patches/crdroid-8/gteslte-cr8a16"
 CR8_PROJECTS = 1157
-CR8_PATCHES = 27
+CR8_PATCHES = 29
 CR8_PATCHED_PROJECTS = 12
-CR8_TAG = "refs/tags/crdroid-8-gteslte-cr8a19"
+CR8_TAG = "refs/tags/crdroid-8-gteslte-cr8a20"
 CR8_ADB_PATH = "packages/modules/adb"
 CR8_ADB_URL = "https://github.com/satay78/android_packages_modules_adb"
 CR8_ADB_SHA = "4b6d42b69472bd84c2d359f72a92ca04f18c88f2"
@@ -83,7 +83,7 @@ CR8_ADB_TREE = "fdc9517f107e66148305bd157c18f7b2fa8d8251"
 # The three satay78 forks: pinned by full commit SHA (manifest revision); the build tag is upstream= only.
 CR8_TAGGED = {
     "device/samsung/gteslte": ("https://github.com/satay78/android_device_samsung_gteslte", "701bbcef048bbc8002e8e90a8d2c548d9dad4110"),
-    "device/samsung/universal3475-common": ("https://github.com/satay78/android_device_samsung_universal3475-common", "1a2a060ef7945b9f02f4d935c9b769228eda9c2f"),
+    "device/samsung/universal3475-common": ("https://github.com/satay78/android_device_samsung_universal3475-common", "deb5572459c027eb008d98dc5703abc403fd9e12"),
     "kernel/samsung/universal3475": ("https://github.com/satay78/android_kernel_samsung_universal3475", "350b87f36dea10dd20c905bfe094c319c9e47b4b"),
 }
 # Pinned public vendor projects (B11 and the public vendor base); no tag.

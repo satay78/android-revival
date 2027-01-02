@@ -12,7 +12,7 @@ This file records the license and provenance of the text patches in this reposit
 
 Both modified files carry an Apache License, Version 2.0 header at the base commit: `Android.mk` lines 1-14 (Copyright (C) 2016 The CyanogenMod Project; Copyright (C) 2017-2021 The LineageOS Project) and `gteslte-vendor.mk` lines 1-13 (Copyright (C) 2017-2021 The LineageOS Project). The patch leaves those headers unchanged.
 
-## Tab E crDroid 8 (gteslte cr8a19 r11)
+## Tab E crDroid 8 (gteslte cr8a20 r12)
 
 The mail patches retain their author headers. The recipe applies them in series order with `git apply --index` and verifies each resulting tree against [`gteslte-cr8a16-series.tsv`](manifests/crdroid-8/gteslte-cr8a16-series.tsv). The gteslte media-UID overlay is part of the tagged fork and is not one of these patches. No patch touches a license header or NOTICE. The vendor patch changes four text makefiles only and carries no Samsung binaries or rights to vendor files.
 
@@ -20,6 +20,8 @@ New camera patches (the series lists the source commit and SHA-256 for each):
 
 - [HAL1 callback transport](patches/crdroid-8/gteslte-cr8a16/hardware/interfaces/0001-hal1-callback-transport.patch), James Cheng, `camera/device/1.0/default/CameraDevice.cpp`, Apache-2.0. The patch records the AOSP change by Yin-Chia Yeh and the relevant Exynos precedents.
 - [CameraService provider transport](patches/crdroid-8/gteslte-cr8a16/frameworks/av/0002-cameraservice-provider-transport.patch), James Cheng, `services/camera/libcameraservice/device1/CameraHardwareInterface.cpp`, Apache-2.0. Applies after the existing HAL1 support patch.
+- [Remaining provider transport checks](patches/crdroid-8/gteslte-cr8a16/hardware/interfaces/0002-hal1-guard-remaining-transport.patch), James Cheng, `camera/device/1.0/default/CameraDevice.cpp` and `CameraDevice_1_0.h`, Apache-2.0.
+- [Remaining camera-service transport checks](patches/crdroid-8/gteslte-cr8a16/frameworks/av/0003-cameraservice-guard-remaining-transport.patch), James Cheng, `services/camera/libcameraservice/device1/CameraHardwareInterface.cpp` and `.h`, Apache-2.0.
 
 | Patch | SHA-256 | Modified files | Base | Author | Source commits | License |
 |---|---|---|---|---|---|---|
